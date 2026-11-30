@@ -372,7 +372,7 @@ details.bk-wacht summary{padding:12px;font-size:.85rem;font-weight:800;color:var
 <section class="sheet" id="sheet" aria-modal="true" role="dialog"></section>
 <div class="toast" id="toast"></div>
 
-<script src="planner-kern.js?v=2"></script>
+<script src="planner-kern.js?v=3"></script>
 <script>
 // ══════════════════════════════════════════
 //  SUPABASE (zelfde project en sleutel als index.html)
@@ -590,7 +590,7 @@ function plVoorstel(d){
   setTimeout(()=>{
     const AP=ap();
     const orig=ms.map(w=>AP.slotIndex(w.tijdstip));
-    const voorstel=AP.optimaliseer(ms);
+    const voorstel=AP.optimaliseer(ms,{ aanvullen:true });
     const gekozen=new Set(voorstel.map((s,i)=>s!==orig[i]?i:-1).filter(i=>i>=0));
     Object.assign(nieuw,{ rekenen:false, orig, voorstel, gekozen, cap:AP.capaciteiten(orig, Math.max(...orig)) });
     if(S.view==='plan' && PL.datum===d) render();

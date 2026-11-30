@@ -116,7 +116,7 @@ tr:last-child td{border-bottom:none;}
 </div>
 <div id="toast"></div>
 
-<script src="planner-kern.js?v=2"></script>
+<script src="planner-kern.js?v=3"></script>
 <script>
 // ══════════════════════════════════════════
 //  SUPABASE (zelfde koppeling als het dashboard)
@@ -199,7 +199,7 @@ function kiesAvond(datum){
   const laatste = Math.max(...orig);
   document.getElementById('main').innerHTML = '<div class="panel"><div class="leeg">Rekenen…</div></div>';
   setTimeout(() => {
-    const voorstel = optimaliseer(ms);
+    const voorstel = optimaliseer(ms, { aanvullen: true });
     const gekozen = new Set(voorstel.map((s,i)=>s!==orig[i]?i:-1).filter(i=>i>=0));
     huidige = { datum, ms, orig, voorstel, cap: capaciteiten(orig, laatste), gekozen };
     render();

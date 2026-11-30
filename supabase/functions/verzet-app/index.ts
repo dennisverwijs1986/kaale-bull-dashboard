@@ -923,7 +923,7 @@ function plannerReken(inv: Awaited<ReturnType<typeof plannerInvoer>>, cfg: Cfg) 
   const { AP, ms } = inv;
   if (!ms.length) return { verschuivingen: [], knelpunten: [], knelVoor: 0 };
   const orig = ms.map((w: any) => AP.slotIndex(w.tijdstip));
-  const na = AP.optimaliseer(ms);
+  const na = AP.optimaliseer(ms, { aanvullen: true });
   const T = (i: number) => cfg.SLOTS[i].tijd;
   const verschuivingen = ms.map((w: any, i: number) => ({ id: w.id, thuis: w.thuis, uit: w.uit, divisie: w.divisie || null, van: T(orig[i]), naar: T(na[i]) }))
     .filter((x: any) => x.van !== x.naar).sort((a: any, b: any) => a.van.localeCompare(b.van));

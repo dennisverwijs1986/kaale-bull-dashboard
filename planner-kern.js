@@ -12,9 +12,15 @@
 //    vast:true        → mag niet schuiven (gespeeld, op een bord, ...)
 //    vrijeKeuze:true  → schuiven kost niets (bv. de wedstrijd die je net verzet)
 //    vroegst:<index>  → slot-index waarvóór de wedstrijd liever niet begint ("Ik ben later")
+//
+//  optimaliseer(ms, { aanvullen:true }) vult daarna de avond van voren af aan op
+//  (zo veel mogelijk volle tijdsloten), zonder dat er een rustconflict bijkomt.
 // ══════════════════════════════════════════
 (function (global) {
   const GEWICHT = { zelfde: 1000, direct: 10, eenErtussen: 4, verschuiving: 1, teVroeg: 30 };
+  // Bij aanvullen (tweede ronde, na het oplossen van de rustconflicten): elk slot later kost 1,
+  // een verschuiving 0,5. Rust en "Ik ben later" tellen dan ×1000, zodat die altijd voorgaan.
+  const VUL = { perSlot: 1, verschuiving: 0.5, rust: 1000 };
 
   function maak(SLOTS) {
     const slotIndex = tijd => SLOTS.findIndex(s => s.tijd === tijd);
@@ -52,7 +58,7 @@
       return lijst;
     }
     // Zelfde uitkomst als de knelpunten() optellen, maar zonder tussenobjecten (snel genoeg voor de server).
-    function kosten(ms, slots, orig) {
+    function kosten(ms, slots, orig, vul = false) {
       let c = 0;
       const s = [];
       for (const idx of indexPerSpeler(ms)) {
@@ -66,9 +72,11 @@
           if (gap < 0) c += GEWICHT.zelfde; else if (gap === 0) c += GEWICHT.direct; else if (gap === 1) c += GEWICHT.eenErtussen;
         }
       }
+      if (vul) c *= VUL.rust;
       for (let i = 0; i < slots.length; i++) {
-        if (slots[i] !== orig[i] && !ms[i].vrijeKeuze) c += GEWICHT.verschuiving;
-        if (ms[i].vroegst != null && slots[i] < ms[i].vroegst) c += GEWICHT.teVroeg * (ms[i].vroegst - slots[i]);
+        if (slots[i] !== orig[i] && !ms[i].vrijeKeuze) c += vul ? VUL.verschuiving : GEWICHT.verschuiving;
+        if (vul) c += VUL.perSlot * slots[i];
+        if (ms[i].vroegst != null && slots[i] < ms[i].vroegst) c += GEWICHT.teVroeg * (ms[i].vroegst - slots[i]) * (vul ? VUL.rust : 1);
         else if (ms[i].vroegst != null && slots[i] !== orig[i]) c += 0.01 * (slots[i] - ms[i].vroegst);   // liefst zo dicht mogelijk bij de aankomsttijd
       }
       return c;
@@ -88,11 +96,21 @@
       const laatste = opts.laatste ?? Math.max(...orig);
       const cap = capaciteiten(orig, laatste);
       const vrij = ms.map((w, i) => w.vast ? -1 : i).filter(i => i >= 0);
-      let besteS = orig.slice(), besteC = kosten(ms, orig, orig);
-      if (!vrij.length) return besteS;
+      if (!vrij.length) return orig.slice();
+      // Ronde 1: rustconflicten oplossen met zo min mogelijk verschuivingen.
+      const rust = opruimen(ms, zoek(ms, orig, orig, cap, vrij, laatste, iteraties, pogingen, false), orig, cap);
+      if (!opts.aanvullen) return rust;
+      // Ronde 2: vanuit dat resultaat de avond van voren af aan opvullen, zonder dat de rust slechter wordt.
+      const vol = zoek(ms, rust, orig, cap, vrij, laatste, iteraties, Math.ceil(pogingen / 2), true);
+      return opruimen(ms, vulAan(ms, vol, orig, cap), orig, cap, true);
+    }
+
+    // Simulated annealing: willekeurig verplaatsen naar een slot met plek of ruilen, beste uitkomst onthouden.
+    function zoek(ms, start, orig, cap, vrij, laatste, iteraties, pogingen, vul) {
+      let besteS = start.slice(), besteC = kosten(ms, start, orig, vul);
       for (let p = 0; p < pogingen; p++) {
-        const r = rng(1234567 + p * 7919 + ms.length);
-        let slots = orig.slice(), cur = kosten(ms, slots, orig);
+        const r = rng(1234567 + p * 7919 + ms.length + (vul ? 31 : 0));
+        let slots = start.slice(), cur = kosten(ms, slots, orig, vul);
         const bezet = new Array(SLOTS.length).fill(0); slots.forEach(s => bezet[s]++);
         for (let it = 0; it < iteraties; it++) {
           const T = 5 * (1 - it / iteraties) + 0.01;
@@ -109,7 +127,7 @@
             j = kand[Math.floor(r() * kand.length)];
             nieuw[i] = t; nieuw[j] = slots[i];
           }
-          const c = kosten(ms, nieuw, orig);
+          const c = kosten(ms, nieuw, orig, vul);
           if (c <= cur || r() < Math.exp((cur - c) / T)) {
             if (j < 0) { bezet[slots[i]]--; bezet[t]++; }
             slots = nieuw; cur = c;
@@ -117,13 +135,37 @@
           }
         }
       }
-      return opruimen(ms, besteS, orig, cap);
+      return besteS;
+    }
+
+    // Avond van voren af aan opvullen: steeds de beste verplaatsing naar een eerder slot met plek
+    // zolang de kosten dalen. Rust weegt veel zwaarder dan vullen, dus er komt geen rustconflict bij.
+    function vulAan(ms, slots, orig, cap) {
+      slots = slots.slice();
+      let cur = kosten(ms, slots, orig, true);
+      for (let ronde = 0; ronde < 500; ronde++) {
+        const bezet = new Array(SLOTS.length).fill(0); slots.forEach(s => bezet[s]++);
+        let beste = null, besteC = cur;
+        for (let i = 0; i < slots.length; i++) {
+          if (ms[i].vast) continue;
+          for (let t = 0; t < slots[i]; t++) {
+            if (bezet[t] < cap[t]) {
+              const n = slots.slice(); n[i] = t;
+              const c = kosten(ms, n, orig, true);
+              if (c < besteC) { besteC = c; beste = n; }
+            }
+          }
+        }
+        if (!beste) break;
+        slots = beste; cur = besteC;
+      }
+      return slots;
     }
 
     // Zet verschuivingen terug (los, of als ruil-paar) zolang de uitkomst niet slechter wordt.
-    function opruimen(ms, slots, orig, cap) {
+    function opruimen(ms, slots, orig, cap, vul = false) {
       slots = slots.slice();
-      let cur = kosten(ms, slots, orig), beter = true;
+      let cur = kosten(ms, slots, orig, vul), beter = true;
       while (beter) {
         beter = false;
         const bezet = new Array(SLOTS.length).fill(0); slots.forEach(s => bezet[s]++);
@@ -131,13 +173,13 @@
           if (slots[i] === orig[i]) continue;
           if (bezet[orig[i]] < cap[orig[i]]) {
             const n = slots.slice(); n[i] = orig[i];
-            const c = kosten(ms, n, orig);
+            const c = kosten(ms, n, orig, vul);
             if (c < cur) { slots = n; cur = c; beter = true; break; }
           }
           for (let j = 0; j < slots.length; j++) {
             if (j === i || slots[j] !== orig[i] || ms[j].vast) continue;
             const n = slots.slice(); n[i] = orig[i]; n[j] = slots[i];
-            const c = kosten(ms, n, orig);
+            const c = kosten(ms, n, orig, vul);
             if (c < cur) { slots = n; cur = c; beter = true; break; }
           }
           if (beter) break;
