@@ -2384,7 +2384,9 @@ function htmlAanvr(){
     <button class="btn btn-pri" style="width:100%;margin-top:10px" onclick="avLogin()">Inloggen</button>`;
   if(!AV.data){ laadAanvr(true); return `<h2 class="av-h">Aanvragen van spelers</h2>${AV.fout?`<div class="fout-box">⚠ ${esc(AV.fout)}</div>`:'<div class="leeg">Laden…</div>'}`; }
   const d=AV.data;
-  const tabs = [['open',`Open (${d.open.length})`],['klaar','Afgehandeld'],['acties','Afmeld/later']];
+  // Akkoord = geregeld (staat in planning en logboek); onder 'Niet gelukt' alleen wat niet geregeld is.
+  const mislukt = d.afgehandeld.filter(v=>v.status!=='geaccepteerd');
+  const tabs = [['open',`Open (${d.open.length})`],['klaar',`Niet gelukt${mislukt.length?` (${mislukt.length})`:''}`],['acties','Afmeld/later']];
   let lijst='';
   if(AV.tab==='open'){
     const wacht=d.open.filter(v=>v.soort!=='wachtlijst'), wl=d.open.filter(v=>v.soort==='wachtlijst');
@@ -2392,7 +2394,7 @@ function htmlAanvr(){
             (wl.length?`<div class="av-lbl">Naar een volle avond (wachtlijst na akkoord)</div>`+wl.map(avRij).join(''):'') ||
             `<div class="leeg">Geen openstaande aanvragen.</div>`;
   } else if(AV.tab==='klaar'){
-    lijst = d.afgehandeld.length ? d.afgehandeld.map(avRij).join('') : `<div class="leeg">De afgelopen 7 dagen niets afgehandeld.</div>`;
+    lijst = mislukt.length ? mislukt.map(avRij).join('') : `<div class="leeg">De afgelopen 7 dagen is alles gelukt.</div>`;
   } else {
     lijst = d.acties.length ? [...d.acties].sort((x,y)=>String(y.datum).localeCompare(String(x.datum))).map(a=>`<div class="av-rij"><div class="av-kop"><b>${esc(a.speler)}</b><span class="av-stat ${a.soort==='later'?'blauw':'rood'}">${a.soort==='later'?'Later':'Afgemeld'}</span></div>
       <div class="av-sub">${a.soort==='later'?`is er rond ${esc(a.tijd)} op ${esc(fmtKort(a.datum))}`:`${esc(fmtKort(a.datum))} · nog ${a.aantal} wedstrijd${a.aantal===1?'':'en'} op NNB`} · ${esc(avTijd(a.created_at))}</div></div>`).join('')
