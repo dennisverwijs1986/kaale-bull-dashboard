@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verzetaanvragen - De Kaale Bull</title>
+<style>
+  :root {
+    --bg:#0f1520; --s1:#161f30; --s2:#1e2a40; --s3:#243350; --border:#2a3a56;
+    --text:#f1f5f9; --muted:#94a3b8; --green:#10b981; --red:#ef4444; --orange:#f59e0b; --blue:#3b82f6; --purple:#a855f7;
+  }
+  * { box-sizing: border-box; }
+  body { font-family:'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif; background:var(--bg); margin:0; color:var(--text); }
+  header { background:#080d16; padding:16px 20px; border-bottom:2px solid var(--border); display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  header h1 { font-size:1.15rem; margin:0; font-weight:800; letter-spacing:.5px; }
+  header .accent { color:var(--orange); }
+  header .rechts { margin-left:auto; display:flex; align-items:center; gap:10px; font-size:.8rem; color:var(--muted); }
+  main { max-width:1400px; margin:0 auto; padding:18px 16px 40px; }
+
+  #login { max-width:360px; margin:80px auto; background:var(--s1); border:1px solid var(--border); border-radius:10px; padding:30px; text-align:center; }
+  #login h2 { margin-top:0; }
+  #login input { width:100%; padding:12px; font-size:1rem; background:var(--s2); border:1px solid var(--border); color:var(--text); border-radius:6px; margin:12px 0; }
+  #login .btn { width:100%; }
+  #loginFout { color:var(--red); font-size:.9rem; min-height:20px; }
+
+  .btn { padding:8px 14px; font-size:.88rem; background:var(--s3); color:var(--text); border:1px solid var(--border); border-radius:6px; cursor:pointer; font-weight:700; font-family:inherit; }
+  .btn:hover { border-color:var(--muted); }
+  .btn.pri { background:var(--green); color:#000; border-color:var(--green); }
+  .btn.pri:hover { background:#059669; }
+  .btn:disabled { opacity:.5; cursor:default; }
+
+  .grid { display:grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr); gap:18px; align-items:start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .panel { background:var(--s1); border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin-bottom:18px; }
+  .panel h2 { font-size:.95rem; margin:0 0 10px; display:flex; align-items:center; gap:8px; }
+  .panel h2 .tel { background:var(--orange); color:#000; border-radius:10px; padding:1px 8px; font-size:.75rem; }
+  .lbl { font-size:.72rem; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin:12px 0 6px; font-weight:700; }
+
+  .rij { background:var(--s2); border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+  .kop { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .kop b { font-size:.95rem; }
+  .sub { font-size:.82rem; color:var(--muted); margin-top:3px; }
+  .knoppen { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .stat { margin-left:auto; font-size:.72rem; font-weight:800; padding:2px 8px; border-radius:10px; white-space:nowrap; }
+  .stat.oranje { background:rgba(245,158,11,.18); color:#fcd34d; }
+  .stat.groen  { background:rgba(16,185,129,.18); color:#6ee7b7; }
+  .stat.rood   { background:rgba(239,68,68,.16);  color:#fca5a5; }
+  .stat.blauw  { background:rgba(59,130,246,.18); color:#93c5fd; }
+  .stat.grijs  { background:rgba(148,163,184,.15); color:var(--muted); }
+  .chip { font-size:.7rem; font-weight:700; padding:1px 7px; border-radius:8px; background:var(--s3); color:var(--muted); }
+  .chip.ere { background:rgba(168,85,247,.18); color:#d8b4fe; }
+  .chip.eerste { background:rgba(59,130,246,.18); color:#93c5fd; }
+  .chip.beker { background:rgba(245,158,11,.18); color:#fcd34d; }
+
+  .tabel { width:100%; border-collapse:collapse; font-size:.85rem; }
+  .tabel th { text-align:left; color:var(--muted); font-size:.72rem; text-transform:uppercase; letter-spacing:.5px; padding:6px 8px; border-bottom:1px solid var(--border); }
+  .tabel td { padding:7px 8px; border-bottom:1px solid var(--s3); vertical-align:top; }
+  .tabel tr:last-child td { border-bottom:none; }
+  .leeg { color:var(--muted); font-size:.88rem; padding:10px 0; }
+  .fout { background:rgba(239,68,68,.12); border:1px solid rgba(239,68,68,.4); color:#fca5a5; border-radius:8px; padding:10px 12px; margin-bottom:14px; }
+  .noot { font-size:.8rem; color:var(--muted); line-height:1.5; }
+  .planner { font-size:.85rem; }
+  .planner .rij { padding:8px 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📨 Verzet<span class="accent">aanvragen</span></h1>
+  <div class="rechts" id="kopRechts" hidden>
+    <span id="bijgewerkt"></span>
+    <button class="btn" onclick="laad(true)">↻ Vernieuwen</button>
+  </div>
+</header>
+
+<div id="login" hidden>
+  <h2>🔒 Inloggen</h2>
+  <div class="noot">Beheerwachtwoord (hetzelfde als bij spelerbeheer).</div>
+  <input id="ww" type="password" autocomplete="current-password" placeholder="Beheerwachtwoord" onkeydown="if(event.key==='Enter')inloggen()">
+  <button class="btn pri" onclick="inloggen()">Inloggen</button>
+  <div id="loginFout"></div>
+</div>
+
+<main id="app" hidden></main>
+
+<script>
+// Verzetaanvragen van spelers (spelers-app) voor de wedstrijdleiding op het dashboard.
+// Zelfde gegevens en acties als het tabblad Aanvragen in de WL-app (wl.html):
+// Edge Function verzet-app, acties wl_overzicht en wl_besluit, met het beheerwachtwoord.
+const SB_URL = 'https://ctxurzqtglckairgbjno.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN0eHVyenF0Z2xja2Fpcmdiam5vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkxMzExNjYsImV4cCI6MjA5NDcwNzE2Nn0.Ty3nNEyNfZVebxqXRS5RALM7JA5AdghIYAS6VjfFITQ';
+const FN = `${SB_URL}/functions/v1/verzet-app`;
+const WW_KEY = 'kb_wl_beheer_ww';   // zelfde sleutel als de WL-app
+const S = { data:null, fout:'', bezig:false, bezigId:null, t:0 };
+
+const $ = s => document.querySelector(s);
+function esc(s){ if(s===null||s===undefined) return ''; return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const WD=['zo','ma','di','wo','do','vr','za'], MND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+function fmtKort(d){ if(!d) return ''; const [y,m,dd]=String(d).split('-').map(Number); const o=new Date(y,m-1,dd); return `${WD[o.getDay()]} ${o.getDate()} ${MND[o.getMonth()]}`; }
+function divChip(v){ const d=(v.divisie||'').toLowerCase(); const k=d.includes('beker')?'beker':d.includes('ere')?'ere':d.includes('eerste')?'eerste':'';
+  return v.divisie ? `<span class="chip ${k}">${{ere:'Ere',eerste:'1e Div',beker:'Beker'}[k]||esc(v.divisie)}</span>` : ''; }
+function geleden(iso){ if(!iso) return ''; const m=Math.round((Date.now()-new Date(iso))/60000);
+  if(m<60) return `${Math.max(1,m)} min geleden`; const u=Math.round(m/60); if(u<24) return `${u} uur geleden`; const g=Math.round(u/24); return g===1?'gisteren':`${g} dagen geleden`; }
+const teg = v => v.van===v.thuis ? v.uit : v.thuis;
+const voornaam = n => String(n||'').split(' ')[0];
+
+function ww(){
+  try { return sessionStorage.getItem(WW_KEY) || localStorage.getItem(WW_KEY) || ''; } catch(e){ return ''; }
+}
+async function post(body){
+  const r = await fetch(FN, { method:'POST', headers:{ 'Content-Type':'application/json', apikey:SB_KEY, Authorization:`Bearer ${SB_KEY}` }, body:JSON.stringify(body) });
+  const d = await r.json().catch(()=>({}));
+  return { r, d };
+}
+
+async function inloggen(){
+  const w = $('#ww').value; if(!w) return;
+  $('#loginFout').textContent = '';
+  try {
+    const { r, d } = await post({ actie:'wl_overzicht', wachtwoord:w });
+    if(r.status===401){ $('#loginFout').textContent='Onjuist wachtwoord.'; return; }
+    if(!r.ok){ $('#loginFout').textContent = d.error || 'Er ging iets mis.'; return; }
+    try { sessionStorage.setItem(WW_KEY, w); } catch(e){}
+    S.data=d; S.t=Date.now(); toon();
+  } catch(e){ $('#loginFout').textContent='Geen verbinding.'; }
+}
+
+async function laad(force){
+  const w = ww();
+  if(!w){ toonLogin(); return; }
+  if(S.bezig || (!force && Date.now()-S.t < 30000)) return;
+  S.bezig = true;
+  try {
+    const { r, d } = await post({ actie:'wl_overzicht', wachtwoord:w });
+    if(r.status===401){ try{ sessionStorage.removeItem(WW_KEY); }catch(e){} S.bezig=false; toonLogin('Wachtwoord klopt niet meer, log opnieuw in.'); return; }
+    if(!r.ok) S.fout = d.error || 'Kon de aanvragen niet ophalen.';
+    else { S.data=d; S.fout=''; S.t=Date.now(); }
+  } catch(e){ S.fout='Geen verbinding.'; }
+  S.bezig = false;
+  toon();
+}
+
+async function besluit(id, wat){
+  const v = (S.data?.open||[]).find(x=>x.id===id); if(!v) return;
+  const t = teg(v);
+  const vraag = wat==='akkoord'
+    ? `Akkoord namens ${t}?\n\n${v.thuis} – ${v.uit} gaat naar ${fmtKort(v.nieuwe_datum)}. Beide spelers krijgen de gewone verzetmail.`
+    : `Afwijzen namens ${t}?\n\n${v.van} krijgt bericht dat ${fmtKort(v.nieuwe_datum)} niet kan.`;
+  if(!confirm(vraag)) return;
+  S.bezigId = id; toon();
+  try {
+    const { r, d } = await post({ actie:'wl_besluit', wachtwoord:ww(), id, besluit:wat });
+    S.fout = r.ok ? '' : (d.error || 'Dat lukte niet.');
+  } catch(e){ S.fout='Geen verbinding.'; }
+  S.bezigId = null;
+  await laad(true);
+}
+
+function rij(v){
+  const st = { voorgesteld:['Wacht','oranje'], geaccepteerd:['Akkoord','groen'], afgewezen:['Afgewezen','rood'], verlopen:['Verlopen','grijs'],
+    ingetrokken:['Ingetrokken','grijs'], vervallen_door_wijziging:['Vervallen','grijs'] }[v.status] || [v.status,'grijs'];
+  const wat = v.soort==='inplannen' ? `inplannen op ${fmtKort(v.nieuwe_datum)}` : `${v.oude_datum?fmtKort(v.oude_datum):'NNB'} → ${fmtKort(v.nieuwe_datum)}`;
+  const extra = [v.soort==='wachtlijst'?'avond vol: wachtlijst':'', v.ronde>1?`tegenvoorstel (ronde ${v.ronde})`:'',
+    v.vervalt_at&&v.status==='voorgesteld'?'bevestigen vóór 16:00':'', v.reden_keuze||'', v.proef?'TEST':''].filter(Boolean).join(' · ');
+  const knop = v.status!=='voorgesteld' ? '' : (S.bezigId===v.id ? `<div class="sub">Bezig…</div>` :
+    `<div class="knoppen"><button class="btn pri" onclick="besluit('${v.id}','akkoord')">✓ Akkoord namens ${esc(voornaam(teg(v)))}</button><button class="btn" onclick="besluit('${v.id}','afwijzen')">Afwijzen</button></div>`);
+  return `<div class="rij"><div class="kop"><b>${esc(v.thuis||'?')} – ${esc(v.uit||'?')}</b>${divChip(v)}${v.speelronde?`<span class="chip">SR ${esc(v.speelronde)}</span>`:''}<span class="stat ${st[1]}">${esc(st[0])}</span></div>
+    <div class="sub">${esc(wat)} · gevraagd door ${esc(v.van)} · ${esc(geleden(v.status==='voorgesteld'?v.created_at:v.beantwoord_at))}</div>
+    ${extra?`<div class="sub">${esc(extra)}</div>`:''}${v.via_wl?`<div class="sub">door de WL namens ${esc(teg(v))}</div>`:''}${knop}</div>`;
+}
+
+function htmlPlanner(p){
+  const st = { open:['Wacht op akkoord','oranje'], goedgekeurd:['Goedgekeurd','groen'], auto:['Om 12:00 doorgevoerd','groen'], handmatig:['Zelf ingedeeld','groen'],
+    zo_laten:['Zo gelaten','grijs'], vervangen:['Vervangen','grijs'], niets_nodig:['Niets te schuiven','grijs'] }[p.status] || [p.status,'grijs'];
+  const n = (p.verschuivingen||[]).length, k = (p.knelpunten||[]).length;
+  return `<div class="rij"><div class="kop"><b>${esc(fmtKort(p.datum))}</b><span class="stat ${st[1]}">${esc(st[0])}</span></div>
+    <div class="sub">${n} verschuiving${n===1?'':'en'}${k?` · ${k} knelpunt${k===1?'':'en'} blijft`:''}</div></div>`;
+}
+
+function toon(){
+  $('#login').hidden = true; $('#app').hidden = false; $('#kopRechts').hidden = false;
+  $('#bijgewerkt').textContent = S.t ? `Bijgewerkt ${new Date(S.t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}` : '';
+  const d = S.data;
+  if(!d){ $('#app').innerHTML = S.fout ? `<div class="fout">⚠ ${esc(S.fout)}</div>` : `<div class="leeg">Laden…</div>`; return; }
+  const wacht = d.open.filter(v=>v.soort!=='wachtlijst'), wl = d.open.filter(v=>v.soort==='wachtlijst');
+  const open = (wacht.length?`<div class="lbl">Wacht op tegenstander</div>`+wacht.map(rij).join(''):'') +
+               (wl.length?`<div class="lbl">Naar een volle avond (wachtlijst na akkoord)</div>`+wl.map(rij).join(''):'') ||
+               `<div class="leeg">Geen openstaande aanvragen.</div>`;
+  const acties = d.acties.length ? `<table class="tabel"><tr><th>Speler</th><th>Wat</th><th>Wanneer</th></tr>` +
+    [...d.acties].sort((x,y)=>String(y.datum).localeCompare(String(x.datum))).map(a=>`<tr>
+      <td><b>${esc(a.speler)}</b></td>
+      <td><span class="stat ${a.soort==='later'?'blauw':'rood'}" style="margin:0">${a.soort==='later'?'Later':'Afgemeld'}</span>
+        <div class="sub">${a.soort==='later'?`rond ${esc(a.tijd)} op ${esc(fmtKort(a.datum))}`:`${esc(fmtKort(a.datum))} · nog ${a.aantal} wedstrijd${a.aantal===1?'':'en'} op NNB`}</div></td>
+      <td class="sub">${esc(geleden(a.created_at))}</td></tr>`).join('') + `</table>`
+    : `<div class="leeg">Geen afmeldingen of 'later' doorgegeven.</div>`;
+  const planner = (d.planner||[]).length ? [...d.planner].sort((a,b)=>String(a.datum).localeCompare(String(b.datum))).map(htmlPlanner).join('')
+    : `<div class="leeg">Nog geen voorstel voor de komende avonden.</div>`;
+  const klaar = d.afgehandeld.length ? d.afgehandeld.map(rij).join('') : `<div class="leeg">De afgelopen 7 dagen niets afgehandeld.</div>`;
+
+  $('#app').innerHTML = `${S.fout?`<div class="fout">⚠ ${esc(S.fout)}</div>`:''}
+  <div class="grid">
+    <div>
+      <div class="panel"><h2>Openstaande aanvragen ${d.open.length?`<span class="tel">${d.open.length}</span>`:''}</h2>${open}</div>
+      <div class="panel"><h2>Afgehandeld (laatste 7 dagen)</h2>${klaar}</div>
+    </div>
+    <div>
+      <div class="panel"><h2>Afgemeld / later</h2>${acties}</div>
+      <div class="panel planner"><h2>Automatische avondplanner</h2>${planner}
+        <div class="noot" style="margin-top:6px">Goedkeuren kan in de WL-app (tabblad Planner); de avondplanner hier onder Admin laat de indeling zien.</div></div>
+      <div class="panel noot">Je hoeft niets goed te keuren: spelers regelen het samen. Heeft de tegenstander buiten de app om akkoord gegeven (mail, telefoon), dan kun je hier namens hem of haar akkoord geven. Akkoord = de wedstrijd staat direct op de nieuwe avond (tijd automatisch, schuiven kan zoals altijd).</div>
+    </div>
+  </div>`;
+}
+
+function toonLogin(melding){
+  $('#app').hidden = true; $('#kopRechts').hidden = true; $('#login').hidden = false;
+  $('#loginFout').textContent = melding || '';
+  setTimeout(()=>$('#ww').focus(), 0);
+}
+
+if(ww()) { toon(); laad(true); } else toonLogin();
+setInterval(()=>{ if(document.visibilityState==='visible' && ww()) laad(); }, 60000);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && ww()) laad(); });
+</script>
+</body>
+</html>

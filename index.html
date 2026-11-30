@@ -556,6 +556,7 @@ a.nav-dropdown-item{text-decoration:none;display:block;}
       <div class="nav-dropdown-menu align-right" id="navAdminMenu">
         <div class="nav-dropdown-item" id="navPlanning" onclick="switchNav('planning'); closeAdminDropdown();">🗓 Planning Tool</div>
         <div class="nav-dropdown-item" id="navAvondplanner" onclick="switchNav('avondplanner'); closeAdminDropdown();">🧩 Avondplanner</div>
+        <div class="nav-dropdown-item" id="navAanvragen" onclick="switchNav('aanvragen'); closeAdminDropdown();">📨 Verzetaanvragen</div>
         <div class="nav-dropdown-item" id="navSpelers" onclick="switchNav('spelers'); closeAdminDropdown();">🧑‍🤝‍🧑 Spelerbeheer</div>
         <div class="nav-dropdown-item" id="navLogboek" onclick="switchNav('logboek'); closeAdminDropdown();">📝 Logboek</div>
         <div class="nav-dropdown-item" id="navUitslagen" onclick="switchNav('uitslagen'); closeAdminDropdown();">📜 Uitslagen</div>
@@ -755,6 +756,11 @@ a.nav-dropdown-item{text-decoration:none;display:block;}
 <!-- ── STAND VIEW (iframe, wordt bij openen ververst): ranglijsten + statistieken ── -->
 <div class="external-view" id="standView">
   <iframe id="standFrame" data-src="https://dennisverwijs1986.github.io/kaale-bull-dashboard/stand.html" title="Stand en statistieken"></iframe>
+</div>
+
+<!-- ── VERZETAANVRAGEN VIEW (iframe, wordt bij openen ververst): aanvragen van spelers uit de spelers-app ── -->
+<div class="external-view" id="aanvragenView">
+  <iframe id="aanvragenFrame" data-src="https://dennisverwijs1986.github.io/kaale-bull-dashboard/aanvragen.html" title="Verzetaanvragen"></iframe>
 </div>
 
 <!-- ── UITSLAGEN VIEW (iframe) ── -->
@@ -3255,7 +3261,13 @@ function toggleHistory() {
 //  NAVIGATIE
 // ══════════════════════════════════════════
 function switchNav(view) {
-  const adminViews = ['planning','avondplanner','spelers','logboek','uitslagen','stand','upload'];
+  const adminViews = ['planning','avondplanner','aanvragen','spelers','logboek','uitslagen','stand','upload'];
+  document.getElementById('aanvragenView').classList.toggle('active', view === 'aanvragen');
+  document.getElementById('navAanvragen').classList.toggle('active', view === 'aanvragen');
+  if (view === 'aanvragen') {
+    const f = document.getElementById('aanvragenFrame');
+    f.src = f.dataset.src + '?t=' + Date.now();
+  }
   document.getElementById('avondplannerView').classList.toggle('active', view === 'avondplanner');
   document.getElementById('navAvondplanner').classList.toggle('active', view === 'avondplanner');
   if (view === 'avondplanner') {
