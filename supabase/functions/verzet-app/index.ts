@@ -1091,11 +1091,11 @@ async function actieWlOverzicht(b: any) {
   ]);
   const naam = new Map((sps || []).map((s: any) => [s.id, s.naam]));
   const ids = [...new Set([...(open || []), ...(klaar || [])].map((v: any) => v.wedstrijd_id))];
-  const { data: ws } = ids.length ? await sb.from("wedstrijden").select("id, thuis, uit, divisie, datum, datum_nnb, uitslag, status, legs_thuis").in("id", ids) : { data: [] };
+  const { data: ws } = ids.length ? await sb.from("wedstrijden").select("id, thuis, uit, divisie, speelronde, datum, datum_nnb, uitslag, status, legs_thuis").in("id", ids) : { data: [] };
   const wm = new Map((ws || []).map((w: any) => [w.id, w]));
   const rij = (v: any) => {
     const w: any = wm.get(v.wedstrijd_id) || {};
-    return { id: v.id, status: v.status, soort: v.soort, ronde: v.ronde, proef: v.proef, thuis: w.thuis, uit: w.uit, divisie: w.divisie,
+    return { id: v.id, status: v.status, soort: v.soort, ronde: v.ronde, proef: v.proef, thuis: w.thuis, uit: w.uit, divisie: w.divisie, speelronde: w.speelronde ?? null,
       van: naam.get(v.initiator_id) || "?", oude_datum: v.oude_datum, nieuwe_datum: v.nieuwe_datum, created_at: v.created_at,
       beantwoord_at: v.beantwoord_at, vervalt_at: v.vervalt_at, reden_keuze: v.reden_keuze,
       via_wl: String(v.antwoord_reden || "").startsWith("[via WL]") };

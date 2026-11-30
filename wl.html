@@ -2372,6 +2372,7 @@ function avRij(v){
   const wat = v.soort==='inplannen' ? `inplannen op ${fmtKort(v.nieuwe_datum)}` : `${v.oude_datum?fmtKort(v.oude_datum):'NNB'} → ${fmtKort(v.nieuwe_datum)}`;
   const extra = [v.soort==='wachtlijst'?'avond vol: wachtlijst':'', v.ronde>1?`tegenvoorstel (ronde ${v.ronde})`:'', v.vervalt_at&&v.status==='voorgesteld'?'vóór 16:00':'', v.reden_keuze||'', v.proef?'TEST':''].filter(Boolean).join(' · ');
   return `<div class="av-rij"><div class="av-kop"><b>${esc(v.thuis||'?')} – ${esc(v.uit||'?')}</b><span class="av-stat ${stat[1]}">${esc(stat[0])}</span></div>
+    <div class="chips" style="margin:4px 0 2px">${v.divisie?divChip(v):''}${v.speelronde?`<span class="chip">SR ${esc(v.speelronde)}</span>`:''}</div>
     <div class="av-sub">${esc(wat)} · gevraagd door ${esc(v.van)} · ${esc(avTijd(v.status==='voorgesteld'?v.created_at:v.beantwoord_at))}</div>${extra?`<div class="av-sub">${esc(extra)}</div>`:''}${v.via_wl?`<div class="av-sub">door de WL namens ${esc(avTeg(v))}</div>`:''}
     ${v.status==='voorgesteld' ? (AV.bezigId===v.id ? `<div class="av-sub">Bezig…</div>` :
       `<div class="av-knop"><button class="btn btn-pri" onclick="avBesluit('${v.id}','akkoord')">✓ Akkoord namens ${esc(voornaamWl(avTeg(v)))}</button><button class="btn" onclick="avBesluit('${v.id}','afwijzen')">Afwijzen</button></div>`) : ''}</div>`;
