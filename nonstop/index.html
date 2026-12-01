@@ -315,7 +315,7 @@ th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
 th{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
 td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 tr:last-child td{border-bottom:0}
-.hist{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;max-width:320px}.hist i{aspect-ratio:1;border-radius:3px;background:var(--line)}
+.hist{display:flex;gap:4px;max-width:300px}.hist i{flex:1 1 0;min-width:0;aspect-ratio:1;border-radius:3px;background:var(--line)}.hist .sp{flex:0 0 3px}
 .histtbl{min-width:0}
 .histtbl td:nth-child(2){width:60%}
 .histkey{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;padding:10px 12px;font-size:.78rem;color:var(--muted);border-top:1px solid var(--line)}
@@ -443,8 +443,8 @@ mark{background:var(--brand-soft);color:inherit;padding:0 2px;border-radius:2px;
 
 
   <section id="tab-historie" hidden>
-    <div class="toolbar"><h2>Testprints afgelopen 14 dagen</h2></div>
-    <div class="tbl"><table class="histtbl"><thead><tr><th>Machine</th><th>Laatste 14 werkdagen</th><th>Goed</th></tr></thead><tbody id="histBody"></tbody></table><p class="histkey"><i class="ok"></i>goed <i class="warn"></i>afwijking <i class="bad"></i>afgekeurd <i></i>geen testprint</p></div>
+    <div class="toolbar"><h2>Testprints, laatste 10 werkdagen</h2></div>
+    <div class="tbl"><table class="histtbl"><thead><tr><th>Machine</th><th>Laatste 10 werkdagen (ma\u2013vr)</th><th>Goed</th></tr></thead><tbody id="histBody"></tbody></table><p class="histkey"><i class="ok"></i>goed <i class="warn"></i>afwijking <i class="bad"></i>afgekeurd <i></i>geen testprint</p></div>
   </section>
 
   <section id="page-machine" hidden></section>
@@ -495,12 +495,13 @@ function nozzle(gap){
   return '<div class="nozzle">'+['c','m','y','k'].map(k=>`<span class="${gap===k?'gap':''}" style="color:${cols[k]}"></span>`).join('')+'</div>';
 }
 
+const HD = 10; // werkdagen in de historie (ma t/m vr; weekendprints tellen niet mee in de strook)
 const histStrip = id => {
-  const days=[]; for(let k=13;k>=0;k--){ const d=k===0?new Date(now):workdaysAgo(k); if(k===0&&!(d.getDay()%6)) continue; days.push(d); }
-  while(days.length<14) days.unshift(workdaysAgo(days.length));
-  const cells=days.slice(-14).map(d=>{ const p=prints.filter(x=>x.m===id&&sameDay(x.d,d)).sort((a,b)=>b.d-a.d)[0]; return {d,r:p?p.r:null}; });
+  const days=[]; const d=new Date(now); d.setHours(12,0,0,0);
+  while(days.length<HD){ if(d.getDay()%6) days.unshift(new Date(d)); d.setDate(d.getDate()-1); }
+  const cells=days.map(d=>{ const p=prints.filter(x=>x.m===id&&sameDay(x.d,d)).sort((a,b)=>b.d-a.d)[0]; return {d,r:p?p.r:null}; });
   const cls={ok:'ok',warn:'warn',bad:'bad',pending:''};
-  return {html:`<div class="hist">${cells.map(c=>`<i class="${c.r?cls[c.r]:''}" title="${fmt(c.d)}: ${c.r?resLabel[c.r][0].toLowerCase():'geen testprint'}"></i>`).join('')}</div>`, ok:cells.filter(c=>c.r==='ok').length};
+  return {html:`<div class="hist">${cells.map((c,k)=>`${k&&c.d.getDay()===1?'<span class="sp"></span>':''}<i class="${c.r?cls[c.r]:''}" title="${c.d.toLocaleDateString('nl-NL',{weekday:'short'})} ${fmt(c.d)}: ${c.r?resLabel[c.r][0].toLowerCase():'geen testprint'}"></i>`).join('')}</div>`, ok:cells.filter(c=>c.r==='ok').length};
 };
 
 const IC={
@@ -581,7 +582,7 @@ function renderMachinePage(id){
       <div class="hero-art ${swipeDir>0?'slide-l':swipeDir<0?'slide-r':''}">${PHOTO[id]?`<img class="ph-${id}" src="${PHOTO[id]}" alt="${m.name}" draggable="false">`:(m.tp?printerArt(lastBad):'')}</div>
       <div class="pager" role="group" aria-label="Andere printer">${machines.map(x=>`<button type="button" class="pdot ${x.id===id?'on':''} ${worstOf(x.id)[1]}" data-goto="${x.id}" aria-label="${x.name}" ${x.id===id?'aria-current="true"':''}></button>`).join('')}</div>
     </div>
-    ${!m.tp?`<div class="updated"><span class="u">${esc(m.type||'Machine')}<small>Geen dagelijkse testprint \u00b7 service: ${esc((SERVICE[id]||{}).org||'nog onbekend')}</small></span><span class="metric"><b>${openI.length}</b><small>open storingen</small></span></div>`:`<div class="updated"><span class="u">${p?`Laatste testprint ${today?'vandaag':fmt(p.d)} ${p.img||today?timeOf(p.d):''}`:'Nog geen testprint'}<small>${p?`${p.by} · ${resLabel[p.r][0]}`:''}</small></span><span class="metric"><b>${h.ok}/14</b><small>goedgekeurd, 14 werkdagen</small></span></div>`}
+    ${!m.tp?`<div class="updated"><span class="u">${esc(m.type||'Machine')}<small>Geen dagelijkse testprint \u00b7 service: ${esc((SERVICE[id]||{}).org||'nog onbekend')}</small></span><span class="metric"><b>${openI.length}</b><small>open storingen</small></span></div>`:`<div class="updated"><span class="u">${p?`Laatste testprint ${today?'vandaag':fmt(p.d)} ${p.img||today?timeOf(p.d):''}`:'Nog geen testprint'}<small>${p?`${p.by} · ${resLabel[p.r][0]}`:''}</small></span><span class="metric"><b>${h.ok}/${HD}</b><small>goedgekeurd, 10 werkdagen</small></span></div>`}
     <div class="quick">
       ${m.tp?`<button type="button" data-upload="${id}">${IC.cam}<span>Testprint</span></button>`:''}
       <button type="button" data-report="${id}">${IC.alert}<span>Storing melden</span></button>
@@ -598,7 +599,7 @@ function renderMachinePage(id){
     <div class="detail">
       <div class="col">
         ${m.tp?`<div class="block" id="sec-last"><h3>Laatste testprint</h3>${p&&(p.r==='pending'||rerate===id)?'<p class="empty">Beoordeel de testprint hierboven.</p>':printPanel(m)}</div>
-        <div class="block"><h3>Testprints, laatste 14 werkdagen</h3>${h.html}</div>`:`<div class="block"><h3>Over deze machine</h3><p class="empty">Voor deze machine wordt geen dagelijkse testprint gemaakt. Meld storingen en stel vragen via de berichten.</p></div>`}
+        <div class="block"><h3>Testprints, laatste 10 werkdagen</h3>${h.html}</div>`:`<div class="block"><h3>Over deze machine</h3><p class="empty">Voor deze machine wordt geen dagelijkse testprint gemaakt. Meld storingen en stel vragen via de berichten.</p></div>`}
       </div>
       <div class="col">
         <div class="block" id="sec-open"><h3>Open storingen</h3>${openI.length?openI.map(i=>issueHTML(i,false)).join(''):'<p class="empty">Geen open storingen. De machine draait.</p>'}</div>
@@ -733,7 +734,7 @@ document.addEventListener('click',async e=>{
 function renderHist(){
   document.getElementById('histBody').innerHTML = machines.filter(m=>m.tp).map(m=>{
     const h=histStrip(m.id);
-    return `<tr><td>${esc(m.name)}</td><td>${h.html}</td><td class="num">${h.ok}/14</td></tr>`;
+    return `<tr><td>${esc(m.name)}</td><td>${h.html}</td><td class="num">${h.ok}/${HD}</td></tr>`;
   }).join('');
 }
 
@@ -1060,7 +1061,7 @@ async function enter(session){
 }
 // ---------- automatisch bijwerken ----------
 // Bij elke update: verhoog APP_VERSION hier én in version.json (zelfde waarde).
-const APP_VERSION='2026-12-01-5';
+const APP_VERSION='2026-12-01-6';
 let uploading=false;
 const busy=()=>uploading||!escDlg.hidden||!document.getElementById('issueForm').hidden
   ||[...document.querySelectorAll('textarea,input:not([type=file]):not([type=search])')].some(el=>el.value&&el.closest('.composer,#issueForm,.ibody'));
