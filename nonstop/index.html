@@ -373,8 +373,8 @@ mark{background:var(--brand-soft);color:inherit;padding:0 2px;border-radius:2px;
     <h1>Printerlogboek</h1>
     <p class="authsub">Alpha-versie voor Nonstop Printing</p>
     <form id="authForm" autocomplete="on">
-      <label>E-mailadres<input id="aEmail" type="email" autocomplete="email" required></label>
-      <label>Wachtwoord<input id="aPass" type="password" autocomplete="current-password" minlength="8" required></label>
+      <label>E-mailadres<input id="aEmail" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required></label>
+      <label>Wachtwoord<input id="aPass" name="password" type="password" autocomplete="current-password" minlength="8" required></label>
       <div class="row"><button class="btn primary" type="submit" id="aLogin">Inloggen</button><button class="btn" type="button" id="aSignup">Account aanmaken</button></div>
       <p class="authmsg" id="aMsg" role="status"></p>
     </form>
@@ -1032,6 +1032,7 @@ async function shrink(file){
 }
 // inloggen
 const authEl=document.getElementById('authscreen'), aMsg=document.getElementById('aMsg');
+try{ const le=localStorage.getItem('printerlog-email'); if(le) aEmail.value=le; }catch(_){}
 document.getElementById('authLogo').innerHTML=document.querySelector('.brandbar .logo')?.outerHTML||'';
 function showAuth(mode,text){
   authEl.hidden=false; document.getElementById('authForm').hidden=mode==='wait'; document.getElementById('authWait').hidden=mode!=='wait';
@@ -1040,6 +1041,7 @@ function showAuth(mode,text){
 document.getElementById('authForm').addEventListener('submit',async e=>{ e.preventDefault();
   aMsg.textContent='Bezig\u2026';
   const {error}=await sb.auth.signInWithPassword({email:aEmail.value.trim(),password:aPass.value});
+  if(!error){ try{ localStorage.setItem('printerlog-email',aEmail.value.trim()); }catch(_){} }
   aMsg.textContent=error?(error.message.includes('Email not confirmed')?'Bevestig eerst je e-mailadres via de link in je mail.':'Inloggen lukte niet. Controleer je e-mailadres en wachtwoord.'):''; });
 document.getElementById('aSignup').addEventListener('click',async()=>{
   if(!aEmail.value.trim()||aPass.value.length<8){ aMsg.textContent='Vul je e-mailadres en een wachtwoord van minstens 8 tekens in.'; return; }
@@ -1061,7 +1063,7 @@ async function enter(session){
 }
 // ---------- automatisch bijwerken ----------
 // Bij elke update: verhoog APP_VERSION hier én in version.json (zelfde waarde).
-const APP_VERSION='2026-12-01-6';
+const APP_VERSION='2026-12-01-7';
 let uploading=false;
 const busy=()=>uploading||!escDlg.hidden||!document.getElementById('issueForm').hidden
   ||[...document.querySelectorAll('textarea,input:not([type=file]):not([type=search])')].some(el=>el.value&&el.closest('.composer,#issueForm,.ibody'));
