@@ -196,6 +196,8 @@ function toon(){
     : `<div class="leeg">Nog geen voorstel voor de komende avonden.</div>`;
   // Akkoord = geregeld (staat in planning en logboek); alleen wat niet gelukt is blijft staan.
   const mislukt = d.afgehandeld.filter(v=>v.status!=='geaccepteerd');
+  const geslaagd = d.afgehandeld.filter(v=>v.status==='geaccepteerd');
+  const ok = geslaagd.length ? geslaagd.map(rij).join('') : `<div class="leeg">De afgelopen 7 dagen geen geslaagde verzettingen.</div>`;
   const klaar = mislukt.length ? mislukt.map(rij).join('') : `<div class="leeg">De afgelopen 7 dagen is alles gelukt.</div>`;
 
   $('#app').innerHTML = `${S.fout?`<div class="fout">⚠ ${esc(S.fout)}</div>`:''}
@@ -203,6 +205,7 @@ function toon(){
     <div>
       <div class="panel"><h2>Openstaande aanvragen ${d.open.length?`<span class="tel">${d.open.length}</span>`:''}</h2>${open}</div>
       <div class="panel"><h2>Niet gelukt (laatste 7 dagen) ${mislukt.length?`<span class="tel">${mislukt.length}</span>`:''}</h2>${klaar}</div>
+      <div class="panel"><h2>Geslaagd (laatste 7 dagen) ${geslaagd.length?`<span class="tel">${geslaagd.length}</span>`:''}</h2>${ok}</div>
     </div>
     <div>
       <div class="panel"><h2>Afgemeld / later</h2>${acties}</div>

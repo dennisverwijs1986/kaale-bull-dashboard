@@ -48,7 +48,7 @@ a.icon-btn{color:var(--text);text-decoration:none;}
 .nav button .ic{font-size:1.25rem;line-height:1;}
 .av-h{font-size:1.1rem;margin:4px 0 10px;}
 .av-tabs{display:flex;gap:6px;margin-bottom:10px;}
-.av-tabs button{flex:1;min-height:40px;border-radius:9px;background:var(--s2);border:1px solid var(--border);font-weight:700;font-size:.82rem;color:var(--muted);}
+.av-tabs button{flex:1;min-width:0;min-height:40px;padding:0 4px;border-radius:9px;background:var(--s2);border:1px solid var(--border);font-weight:700;font-size:.78rem;line-height:1.15;color:var(--muted);}
 .av-tabs button.act{background:var(--s3);color:var(--text);border-color:var(--blue);}
 .av-lbl{font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:12px 2px 6px;}
 .av-rij{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;}
@@ -2384,15 +2384,18 @@ function htmlAanvr(){
     <button class="btn btn-pri" style="width:100%;margin-top:10px" onclick="avLogin()">Inloggen</button>`;
   if(!AV.data){ laadAanvr(true); return `<h2 class="av-h">Aanvragen van spelers</h2>${AV.fout?`<div class="fout-box">⚠ ${esc(AV.fout)}</div>`:'<div class="leeg">Laden…</div>'}`; }
   const d=AV.data;
-  // Akkoord = geregeld (staat in planning en logboek); onder 'Niet gelukt' alleen wat niet geregeld is.
+  // Akkoord = geregeld (tabblad 'Geslaagd'); onder 'Niet gelukt' alleen wat niet geregeld is.
+  const geslaagd = d.afgehandeld.filter(v=>v.status==='geaccepteerd');
   const mislukt = d.afgehandeld.filter(v=>v.status!=='geaccepteerd');
-  const tabs = [['open',`Open (${d.open.length})`],['klaar',`Niet gelukt${mislukt.length?` (${mislukt.length})`:''}`],['acties','Afmeld/later']];
+  const tabs = [['open',`Open (${d.open.length})`],['ok',`Geslaagd${geslaagd.length?` (${geslaagd.length})`:''}`],['klaar',`Niet gelukt${mislukt.length?` (${mislukt.length})`:''}`],['acties','Afmeld/later']];
   let lijst='';
   if(AV.tab==='open'){
     const wacht=d.open.filter(v=>v.soort!=='wachtlijst'), wl=d.open.filter(v=>v.soort==='wachtlijst');
     lijst = (wacht.length?`<div class="av-lbl">Wacht op tegenstander</div>`+wacht.map(avRij).join(''):'') +
             (wl.length?`<div class="av-lbl">Naar een volle avond (wachtlijst na akkoord)</div>`+wl.map(avRij).join(''):'') ||
             `<div class="leeg">Geen openstaande aanvragen.</div>`;
+  } else if(AV.tab==='ok'){
+    lijst = geslaagd.length ? geslaagd.map(avRij).join('') : `<div class="leeg">De afgelopen 7 dagen geen geslaagde verzettingen.</div>`;
   } else if(AV.tab==='klaar'){
     lijst = mislukt.length ? mislukt.map(avRij).join('') : `<div class="leeg">De afgelopen 7 dagen is alles gelukt.</div>`;
   } else {
