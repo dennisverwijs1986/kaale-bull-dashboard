@@ -258,6 +258,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .mtempty{padding:16px 0}
 .mtcard{margin-bottom:12px}
 .mthead{display:flex;align-items:center;gap:10px}.mthead a{color:var(--fg);text-decoration:none;flex:1;min-width:0}.mthead > b{flex:1;min-width:0}
+.mttype{flex:1;min-width:0;display:flex;flex-direction:column}.mttype small{color:var(--muted);font-size:.8rem}
 .mtcount{font-size:.8rem;color:var(--muted);white-space:nowrap}
 .mtlist{display:flex;flex-direction:column}
 .mtrow{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
@@ -1049,11 +1050,16 @@ document.getElementById('chatFile').addEventListener('change',async e=>{
 });
 
 // ---------- onderhoud ----------
+// Taken worden per machinetype (model) ingesteld en per machine afgevinkt.
 const IVL={1:'Dagelijks',7:'Wekelijks',14:'Elke 2 weken',15:'Elke 15 dagen',21:'Elke 3 weken',30:'Maandelijks',60:'Elke 2 maanden',90:'Per kwartaal',182:'Halfjaarlijks',365:'Jaarlijks'};
 const ivLabel = iv => IVL[iv] || `Elke ${iv} dagen`;
-const lastCheck = t => mchecks.find(c=>c.task===t.id);
-function mStatus(t){
-  const c=lastCheck(t);
+const modelsList = () => [...new Set(machines.map(m=>m.model))];
+const machinesOfModel = mo => machines.filter(m=>m.model===mo);
+const tasksFor = mid => mtasks.filter(t=>t.model===modelOf(mid));
+const lastCheck = (t,mid) => mchecks.find(c=>c.task===t.id&&c.m===mid);
+const shortName = (m,mo) => { const n=machinesOfModel(mo).length; return n>1 ? (m.name.replace(/^.*?(\d+)$/,'$1')||m.name) : m.name; };
+function mStatus(t,mid){
+  const c=lastCheck(t,mid);
   if(t.iv===1) return {state:c&&sameDay(c.d,now)?'done':'todo',c};
   if(!c) return {state:'never',c:null,due:null};
   const due=new Date(c.d.getTime()+t.iv*864e5), left=(due-now)/864e5;
@@ -1062,71 +1068,74 @@ function mStatus(t){
   return {state:'ok',c,due};
 }
 const ST={done:['Gedaan','ok'],todo:['Te doen','info'],never:['Nog nooit gedaan','warn'],late:['Te laat','bad'],soon:['Binnenkort','warn'],ok:['Op schema','ok']};
-const needsNow = t => { const s=mStatus(t).state; return s==='todo'||s==='late'||s==='never'; };
-function taskRow(t,showMachine){
-  const st=mStatus(t), c=st.c, doneNow=t.iv===1?st.state==='done':(c&&sameDay(c.d,now));
+const needsNow = (t,mid) => { const s=mStatus(t,mid).state; return s==='todo'||s==='late'||s==='never'; };
+// alle actieve taken uitgesplitst per machine
+const instances = () => machines.flatMap(m=>tasksFor(m.id).filter(t=>t.active).map(t=>({t,mid:m.id})));
+function taskRow(t,mid,showMachine){
+  const st=mStatus(t,mid), c=st.c, doneNow=t.iv===1?st.state==='done':(c&&sameDay(c.d,now));
   const mine=c&&doneNow&&(c.uid===myId||myRole==='beheer');
   const meta=[ivLabel(t.iv)];
   if(c) meta.push(`laatst ${sameDay(c.d,now)?'vandaag '+timeOf(c.d):fmt(c.d)} door ${esc(c.by)}`);
   if(st.due&&!doneNow) meta.push(`volgende ${fmt(st.due)}`);
   return `<div class="mtrow ${doneNow?'isdone':''}">
-    <button type="button" class="mtcheck" ${doneNow?(mine?`data-muncheck="${c.id}" aria-label="Afvinken ongedaan maken"`:'disabled aria-label="Gedaan"'):`data-mcheck="${t.id}" aria-label="Afvinken: ${esc(t.title)}"`}>${doneNow?'✓':''}</button>
-    <div class="mtmain"><b>${esc(t.title)}</b>${showMachine?`<span class="mtm">${esc(mName(t.m))}</span>`:''}${t.details?`<small>${esc(t.details)}</small>`:''}<span class="mtmeta">${meta.join(' · ')}</span></div>
+    <button type="button" class="mtcheck" ${doneNow?(mine?`data-muncheck="${c.id}" aria-label="Afvinken ongedaan maken"`:'disabled aria-label="Gedaan"'):`data-mcheck="${t.id}" data-mid="${esc(mid)}" aria-label="Afvinken: ${esc(t.title)} op ${esc(mName(mid))}"`}>${doneNow?'✓':''}</button>
+    <div class="mtmain"><b>${esc(t.title)}</b>${showMachine?`<span class="mtm">${esc(mName(mid))}</span>`:''}${t.details?`<small>${esc(t.details)}</small>`:''}<span class="mtmeta">${meta.join(' · ')}</span></div>
     ${doneNow||t.iv===1?'':`<span class="pill ${ST[st.state][1]}">${ST[st.state][0]}</span>`}
   </div>`;
 }
 function maintMachineHTML(id){
-  const ts=mtasks.filter(t=>t.m===id&&t.active);
+  const ts=tasksFor(id).filter(t=>t.active);
+  const sib=siblings(id).length?` Deze taken gelden voor alle ${esc(modelPl(modelOf(id)))}; afvinken doe je per machine.`:'';
   if(!ts.length) return `<p class="empty">Nog geen onderhoudstaken actief voor deze machine.${myRole==='beheer'?' Kies ze onder Onderhoud → Takenlijst.':''}</p>`;
-  const daily=ts.filter(t=>t.iv===1), other=ts.filter(t=>t.iv>1).sort((a,b)=>(mStatus(a).due||0)-(mStatus(b).due||0));
-  return `${daily.length?`<span class="lbl">Dagelijks</span><div class="mtlist">${daily.map(t=>taskRow(t)).join('')}</div>`:''}
-    ${other.length?`<span class="lbl" style="margin-top:8px">Periodiek</span><div class="mtlist">${other.map(t=>taskRow(t)).join('')}</div>`:''}`;
+  const daily=ts.filter(t=>t.iv===1), other=ts.filter(t=>t.iv>1).sort((a,b)=>(mStatus(a,id).due||0)-(mStatus(b,id).due||0));
+  return `${sib?`<p class="mthelp">${sib}</p>`:''}${daily.length?`<span class="lbl">Dagelijks</span><div class="mtlist">${daily.map(t=>taskRow(t,id)).join('')}</div>`:''}
+    ${other.length?`<span class="lbl" style="margin-top:8px">Periodiek</span><div class="mtlist">${other.map(t=>taskRow(t,id)).join('')}</div>`:''}`;
 }
 function renderOnderhoud(){
   const el=document.getElementById('onderhoud'); if(!el||!machines.length) return;
-  const act=mtasks.filter(t=>t.active), daily=act.filter(t=>t.iv===1), dailyDone=daily.filter(t=>mStatus(t).state==='done').length;
-  const lateN=act.filter(t=>t.iv>1&&['late','never'].includes(mStatus(t).state)).length;
+  const inst=instances(), daily=inst.filter(x=>x.t.iv===1), dailyDone=daily.filter(x=>mStatus(x.t,x.mid).state==='done').length;
+  const lateN=inst.filter(x=>x.t.iv>1&&['late','never'].includes(mStatus(x.t,x.mid).state)).length;
   const tabs=[['vandaag','Vandaag'],['gepland','Gepland']].concat(myRole==='beheer'?[['taken','Takenlijst']]:[]);
   if(!tabs.some(x=>x[0]===mView)) mView='vandaag';
   let body='';
   if(mView==='vandaag'){
-    const groups=machines.map(m=>({m,ts:act.filter(t=>t.m===m.id&&(t.iv===1||needsNow(t)||(lastCheck(t)&&sameDay(lastCheck(t).d,now))))})).filter(g=>g.ts.length);
-    body = !act.length ? `<p class="empty mtempty">Er zijn nog geen onderhoudstaken actief.${myRole==='beheer'?' Kies onder <b>Takenlijst</b> welke taken uit de handleidingen jullie willen gebruiken.':' De beheerders kiezen binnenkort welke taken er komen.'}</p>`
-      : groups.length ? groups.map(({m,ts})=>`<div class="block mtcard"><div class="mthead">${thumbHTML(m.id)}<a href="#${esc(m.id)}"><b>${esc(m.name)}</b></a><span class="mtcount">${ts.filter(t=>t.iv===1&&mStatus(t).state==='done').length}/${ts.filter(t=>t.iv===1).length} dagelijks</span></div><div class="mtlist">${ts.sort((a,b)=>a.iv-b.iv||a.sort-b.sort).map(t=>taskRow(t)).join('')}</div></div>`).join('')
+    const groups=machines.map(m=>({m,ts:inst.filter(x=>x.mid===m.id&&(x.t.iv===1||needsNow(x.t,m.id)||(lastCheck(x.t,m.id)&&sameDay(lastCheck(x.t,m.id).d,now)))).map(x=>x.t)})).filter(g=>g.ts.length);
+    body = !inst.length ? `<p class="empty mtempty">Er zijn nog geen onderhoudstaken actief.${myRole==='beheer'?' Kies onder <b>Takenlijst</b> welke taken uit de handleidingen jullie willen gebruiken.':' De beheerders kiezen binnenkort welke taken er komen.'}</p>`
+      : groups.length ? groups.map(({m,ts})=>`<div class="block mtcard"><div class="mthead">${thumbHTML(m.id)}<a href="#${esc(m.id)}"><b>${esc(m.name)}</b></a><span class="mtcount">${ts.filter(t=>t.iv===1&&mStatus(t,m.id).state==='done').length}/${ts.filter(t=>t.iv===1).length} dagelijks</span></div><div class="mtlist">${ts.sort((a,b)=>a.iv-b.iv||a.sort-b.sort).map(t=>taskRow(t,m.id)).join('')}</div></div>`).join('')
       : '<p class="empty mtempty">Niets te doen vandaag.</p>';
   } else if(mView==='gepland'){
     const rank={late:0,never:1,soon:2,ok:3};
-    const list=act.filter(t=>t.iv>1).sort((a,b)=>{const sa=mStatus(a),sb2=mStatus(b); return rank[sa.state]-rank[sb2.state]||((sa.due||0)-(sb2.due||0));});
-    body = list.length ? `<div class="block"><div class="mtlist">${list.map(t=>taskRow(t,true)).join('')}</div></div>` : '<p class="empty mtempty">Nog geen periodieke taken actief.</p>';
+    const list=inst.filter(x=>x.t.iv>1).map(x=>({...x,s:mStatus(x.t,x.mid)})).sort((a,b)=>rank[a.s.state]-rank[b.s.state]||((a.s.due||0)-(b.s.due||0))||machines.findIndex(m=>m.id===a.mid)-machines.findIndex(m=>m.id===b.mid));
+    body = list.length ? `<div class="block"><div class="mtlist">${list.map(x=>taskRow(x.t,x.mid,true)).join('')}</div></div>` : '<p class="empty mtempty">Nog geen periodieke taken actief.</p>';
   } else {
-    const ms=mFilter==='all'?machines:machines.filter(m=>m.id===mFilter);
-    body = `<p class="mthelp">Hieronder staan de taken uit de handleidingen van de fabrikanten, met de bron erbij. Zet aan wat jullie willen gebruiken, pas het interval aan of voeg eigen taken toe. Alleen actieve taken verschijnen bij operators.</p>
-      <div class="sfilter"><label for="mtFilter" class="lbl">Machine</label><select id="mtFilter"><option value="all">Alle machines</option>${machines.map(m=>`<option value="${esc(m.id)}" ${mFilter===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select></div>
-      ${ms.map(m=>{const ts=mtasks.filter(t=>t.m===m.id).sort((a,b)=>a.iv-b.iv||a.sort-b.sort); const on=ts.filter(t=>t.active).length;
-        return `<div class="block mtcard"><div class="mthead">${thumbHTML(m.id)}<b>${esc(m.name)}</b><span class="mtcount">${on}/${ts.length} actief</span></div>
-        ${ts.length&&on<ts.length?`<button type="button" class="linkbtn" data-mtall="${esc(m.id)}">Alle voorstellen activeren</button>`:''}
+    const mods=modelsList(), shown=mFilter==='all'||!mods.includes(mFilter)?mods:[mFilter];
+    body = `<p class="mthelp">De taken gelden per machinetype: wat je hier aanzet, geldt voor alle machines van dat type. Afvinken doen operators per machine. Bij elke taak staat de bron uit de handleiding. Pas het interval aan of voeg eigen taken toe; alleen actieve taken verschijnen bij operators.</p>
+      <div class="sfilter"><label for="mtFilter" class="lbl">Machinetype</label><select id="mtFilter"><option value="all">Alle machinetypes</option>${mods.map(mo=>`<option value="${esc(mo)}" ${mFilter===mo?'selected':''}>${esc(mo)}${machinesOfModel(mo).length>1?` (${machinesOfModel(mo).length}×)`:''}</option>`).join('')}</select></div>
+      ${shown.map(mo=>{const k=mods.indexOf(mo), ms=machinesOfModel(mo), ts=mtasks.filter(t=>t.model===mo).sort((a,b)=>a.iv-b.iv||a.sort-b.sort); const on=ts.filter(t=>t.active).length;
+        return `<div class="block mtcard"><div class="mthead">${thumbHTML(ms[0].id)}<span class="mttype"><b>${esc(mo)}</b><small>${ms.length>1?`Geldt voor ${ms.length} machines: ${ms.map(m=>esc(m.name)).join(', ')}`:esc(ms[0].name)}</small></span><span class="mtcount">${on}/${ts.length} actief</span></div>
+        ${ts.length&&on<ts.length?`<button type="button" class="linkbtn" data-mtall="${k}">Alle voorstellen activeren</button>`:''}
         <div class="mtlist">${ts.map(t=>`<div class="mtrow mtedit ${t.active?'':'off'}">
           <label class="sw"><input type="checkbox" data-mttoggle="${t.id}" ${t.active?'checked':''} aria-label="${esc(t.title)} actief"><span></span></label>
           <div class="mtmain"><b>${esc(t.title)}</b>${t.details?`<small>${esc(t.details)}</small>`:''}<span class="mtmeta">Bron: ${esc(t.src||'eigen taak')}</span></div>
           <select data-mtiv="${t.id}" aria-label="Interval">${[...new Set([1,7,14,21,30,90,182,365,t.iv])].sort((a,b)=>a-b).map(v=>`<option value="${v}" ${v===t.iv?'selected':''}>${ivLabel(v)}</option>`).join('')}</select>
         </div>`).join('')||'<p class="empty">Nog geen taken.</p>'}</div>
-        <form class="mt-add" data-mtadd="${esc(m.id)}"><input id="mtnew-${esc(m.id)}" placeholder="Eigen taak toevoegen" maxlength="200" aria-label="Nieuwe taak voor ${esc(m.name)}"><select id="mtnewiv-${esc(m.id)}" aria-label="Interval">${[1,7,14,30,90,182,365].map(v=>`<option value="${v}">${ivLabel(v)}</option>`).join('')}</select><button class="btn" type="submit">Toevoegen</button></form>
+        <form class="mt-add" data-mtadd="${k}"><input id="mtnew-${k}" placeholder="Eigen taak toevoegen" maxlength="200" aria-label="Nieuwe taak voor ${esc(mo)}"><select id="mtnewiv-${k}" aria-label="Interval">${[1,7,14,30,90,182,365].map(v=>`<option value="${v}">${ivLabel(v)}</option>`).join('')}</select><button class="btn" type="submit">Toevoegen</button></form>
       </div>`}).join('')}`;
   }
   el.innerHTML=`<div class="toolbar"><h2>Onderhoud</h2></div>
-    <p class="mtsum">${act.length?`Vandaag <b>${dailyDone}/${daily.length}</b> dagelijkse taken gedaan${lateN?` · <b class="bad">${lateN}</b> periodieke taken te laat of nog nooit gedaan`:''}`:''}</p>
+    <p class="mtsum">${inst.length?`Vandaag <b>${dailyDone}/${daily.length}</b> dagelijkse taken gedaan${lateN?` · <b class="bad">${lateN}</b> periodieke taken te laat of nog nooit gedaan`:''}`:''}</p>
     <div class="seg" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-mview="${k}" aria-selected="${mView===k}">${l}</button>`).join('')}</div>
     ${body}`;
 }
 function renderBadges(){
   const u=machines.reduce((a,m)=>a+unreadOf(m.id),0); document.getElementById('msgCnt').textContent=u||'';
-  const n=mtasks.filter(t=>t.active&&needsNow(t)).length; document.getElementById('mtCnt').textContent=n||'';
+  const n=instances().filter(x=>needsNow(x.t,x.mid)).length; document.getElementById('mtCnt').textContent=n||'';
 }
 document.addEventListener('click',async e=>{
   const mv=e.target.closest('[data-mview]'); if(mv){ mView=mv.dataset.mview; renderOnderhoud(); return; }
-  const ck=e.target.closest('[data-mcheck]'); if(ck){ ck.disabled=true; await save(sb.from('maint_checks').insert({task_id:+ck.dataset.mcheck}),'Afgevinkt'); return; }
+  const ck=e.target.closest('[data-mcheck]'); if(ck){ ck.disabled=true; await save(sb.from('maint_checks').insert({task_id:+ck.dataset.mcheck,machine_id:ck.dataset.mid}),'Afgevinkt voor '+mName(ck.dataset.mid)); return; }
   const un=e.target.closest('[data-muncheck]'); if(un){ un.disabled=true; await save(sb.from('maint_checks').delete().eq('id',+un.dataset.muncheck),'Vinkje weggehaald'); return; }
-  const all=e.target.closest('[data-mtall]'); if(all){ all.disabled=true; await save(sb.from('maint_tasks').update({active:true}).eq('machine_id',all.dataset.mtall),'Alle taken geactiveerd'); return; }
+  const all=e.target.closest('[data-mtall]'); if(all){ all.disabled=true; await save(sb.from('maint_tasks').update({active:true}).eq('model',modelsList()[+all.dataset.mtall]),'Alle taken geactiveerd'); return; }
 });
 document.addEventListener('change',async e=>{
   const tg=e.target.closest('[data-mttoggle]'); if(tg){ await save(sb.from('maint_tasks').update({active:tg.checked}).eq('id',+tg.dataset.mttoggle), tg.checked?'Taak actief':'Taak uitgezet'); return; }
@@ -1134,9 +1143,9 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='mtFilter'){ mFilter=e.target.value; renderOnderhoud(); }
 });
 document.addEventListener('submit',async e=>{ const f=e.target.closest('[data-mtadd]'); if(!f) return; e.preventDefault();
-  const id=f.dataset.mtadd, inp=document.getElementById('mtnew-'+id), title=inp.value.trim(); if(!title){ inp.focus(); return; }
-  const ok=await save(sb.from('maint_tasks').insert({machine_id:id,title,interval_days:+document.getElementById('mtnewiv-'+id).value,source:'Eigen taak',active:true,sort:999}),'Taak toegevoegd');
-  if(ok) document.getElementById('mtnew-'+id)?.focus(); });
+  const k=f.dataset.mtadd, mo=modelsList()[+k], inp=document.getElementById('mtnew-'+k), title=inp.value.trim(); if(!title){ inp.focus(); return; }
+  const ok=await save(sb.from('maint_tasks').insert({model:mo,title,interval_days:+document.getElementById('mtnewiv-'+k).value,source:'Eigen taak',active:true,sort:999}),'Taak toegevoegd');
+  if(ok) document.getElementById('mtnew-'+k)?.focus(); });
 
 // ---------- testprint op volledig scherm ----------
 const lb=document.getElementById('lb'), lbImg=document.getElementById('lbImg'), lbStage=document.getElementById('lbStage');
@@ -1190,8 +1199,8 @@ async function loadAll(){
   const bad=[m,p,i,n,x,mt,mc,rd].find(r=>r.error); if(bad) throw bad.error;
   const needC=[...new Set(x.data.map(r=>r.photo_path).filter(Boolean))].filter(k=>!urlCache['chat:'+k]);
   for(let k=0;k<needC.length;k+=100){ const {data}=await sb.storage.from('chat').createSignedUrls(needC.slice(k,k+100),43200); (data||[]).forEach(d=>{ if(d.signedUrl&&d.path) urlCache['chat:'+d.path]=d.signedUrl; }); }
-  mtasks=mt.data.map(r=>({id:r.id,m:r.machine_id,title:r.title,details:r.details||'',iv:r.interval_days,src:r.source||'',active:r.active,sort:r.sort}));
-  mchecks=mc.data.map(r=>({id:r.id,task:r.task_id,d:toD(r.created_at),by:r.by_name||'',uid:r.created_by,note:r.note||''}));
+  mtasks=mt.data.map(r=>({id:r.id,model:r.model,title:r.title,details:r.details||'',iv:r.interval_days,src:r.source||'',active:r.active,sort:r.sort}));
+  mchecks=mc.data.map(r=>({id:r.id,task:r.task_id,m:r.machine_id,d:toD(r.created_at),by:r.by_name||'',uid:r.created_by,note:r.note||''}));
   reads=Object.fromEntries(rd.data.map(r=>[r.machine_id,toD(r.last_read_at)]));
   if(!rd.data.length && !readsInit && m.data.length){ readsInit=true; const t=new Date().toISOString();
     await sb.from('channel_reads').upsert(m.data.map(r=>({machine_id:r.id,last_read_at:t})),{onConflict:'user_id,machine_id'}); m.data.forEach(r=>reads[r.id]=new Date(t)); }
@@ -1268,7 +1277,7 @@ async function enter(session){
 }
 // ---------- automatisch bijwerken ----------
 // Bij elke update: verhoog APP_VERSION hier én in version.json (zelfde waarde).
-const APP_VERSION='2026-12-01-9';
+const APP_VERSION='2026-12-01-10';
 let uploading=false;
 const busy=()=>uploading||!escDlg.hidden||!document.getElementById('issueForm').hidden
   ||[...document.querySelectorAll('textarea,input:not([type=file]):not([type=search])')].some(el=>el.value&&el.closest('.composer,#issueForm,.ibody'));
