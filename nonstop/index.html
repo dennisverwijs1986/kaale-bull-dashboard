@@ -315,7 +315,21 @@ th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
 th{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
 td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 tr:last-child td{border-bottom:0}
-.hist{display:flex;gap:4px}.hist i{width:14px;height:14px;border-radius:3px;background:var(--line)}
+.hist{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;max-width:320px}.hist i{aspect-ratio:1;border-radius:3px;background:var(--line)}
+.histtbl{min-width:0}
+.histtbl td:nth-child(2){width:60%}
+.histkey{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;padding:10px 12px;font-size:.78rem;color:var(--muted);border-top:1px solid var(--line)}
+.histkey i{display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--line);margin-right:-6px;vertical-align:-1px}
+.histkey i.ok{background:var(--ok)}.histkey i.warn{background:var(--warn)}.histkey i.bad{background:var(--bad)}
+@media (max-width:600px){
+  .histtbl thead{display:none}
+  .histtbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .histtbl td{border:0;padding:0}
+  .histtbl td:first-child{font-weight:600}
+  .histtbl td:nth-child(2){grid-column:1/-1;grid-row:2;width:auto}
+  .histtbl td.num::after{content:" goed";color:var(--muted);font-family:var(--f-body)}
+  .histtbl .hist{max-width:none}
+}
 .hist i.ok{background:var(--ok)}.hist i.bad{background:var(--bad)}.hist i.warn{background:var(--warn)}
 .picker{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .picker label{font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
@@ -430,7 +444,7 @@ mark{background:var(--brand-soft);color:inherit;padding:0 2px;border-radius:2px;
 
   <section id="tab-historie" hidden>
     <div class="toolbar"><h2>Testprints afgelopen 14 dagen</h2></div>
-    <div class="tbl"><table><thead><tr><th>Machine</th><th>Laatste 14 werkdagen</th><th>Goedgekeurd</th></tr></thead><tbody id="histBody"></tbody></table></div>
+    <div class="tbl"><table class="histtbl"><thead><tr><th>Machine</th><th>Laatste 14 werkdagen</th><th>Goed</th></tr></thead><tbody id="histBody"></tbody></table><p class="histkey"><i class="ok"></i>goed <i class="warn"></i>afwijking <i class="bad"></i>afgekeurd <i></i>geen testprint</p></div>
   </section>
 
   <section id="page-machine" hidden></section>
@@ -719,7 +733,7 @@ document.addEventListener('click',async e=>{
 function renderHist(){
   document.getElementById('histBody').innerHTML = machines.filter(m=>m.tp).map(m=>{
     const h=histStrip(m.id);
-    return `<tr><td>${m.name}</td><td>${h.html}</td><td class="num">${h.ok}/14</td></tr>`;
+    return `<tr><td>${esc(m.name)}</td><td>${h.html}</td><td class="num">${h.ok}/14</td></tr>`;
   }).join('');
 }
 
@@ -1046,7 +1060,7 @@ async function enter(session){
 }
 // ---------- automatisch bijwerken ----------
 // Bij elke update: verhoog APP_VERSION hier én in version.json (zelfde waarde).
-const APP_VERSION='2026-12-01-4';
+const APP_VERSION='2026-12-01-5';
 let uploading=false;
 const busy=()=>uploading||!escDlg.hidden||!document.getElementById('issueForm').hidden
   ||[...document.querySelectorAll('textarea,input:not([type=file]):not([type=search])')].some(el=>el.value&&el.closest('.composer,#issueForm,.ibody'));
