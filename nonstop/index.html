@@ -170,22 +170,51 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 .src.log{background:var(--ok-soft);color:var(--ok)}.src.gen{background:var(--accent-soft);color:var(--brand-ink)}
 .ai-warn{background:var(--bad-soft);color:var(--bad);border-radius:4px;padding:8px 10px;font-size:.88rem;font-weight:500}
 .ai-foot{margin:0}
-.chat{display:flex;flex-direction:column;gap:10px}
-.msg{max-width:86%;align-self:flex-start;background:var(--tile);border-radius:12px 12px 12px 4px;padding:8px 12px;display:flex;flex-direction:column;gap:3px}
-.msg.me{align-self:flex-end;background:var(--brand-soft);border-radius:12px 12px 4px 12px}
-.msg.ok{box-shadow:inset 0 0 0 2px var(--ok)}
-.msg .who{font-size:.76rem;font-weight:700;color:var(--muted)}
-.msg .who time{font-weight:400;margin-left:6px}
-.msg p{margin:0;font-size:.93rem;white-space:pre-wrap;overflow-wrap:anywhere}
-.msg .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:2px}
-.msg .acts button,.msg .acts a{background:none;border:0;padding:4px 0;font:500 .74rem var(--f-body);color:var(--muted);cursor:pointer;text-decoration:none}
-.msg .acts button:hover,.msg .acts a:hover{color:var(--brand-ink);text-decoration:underline}
-.msg .acts a{color:var(--brand-ink);font-weight:600}
-.msg .okmark{font:600 .76rem var(--f-body);color:var(--ok)}
-.chat-day{align-self:center;font-size:.74rem;color:var(--muted)}
+.chat{display:flex;flex-direction:column;gap:0}
+.smsg{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;padding:6px 4px;border-radius:6px}
+.smsg:not(.cont){margin-top:8px}
+.smsg:hover{background:var(--tile)}
+.smsg.cont{padding-top:1px;padding-bottom:1px}
+.smsg.ok{box-shadow:inset 3px 0 0 var(--ok)}
+.av{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;font:700 .8rem var(--f-body);color:#fff;background:hsl(var(--h) 45% 42%);flex:none}
+.smsg .side{font-size:.68rem;color:var(--muted);text-align:right;padding-top:3px;visibility:hidden}
+.smsg.cont:hover .side{visibility:visible}
+.sbody{min-width:0;display:flex;flex-direction:column;gap:2px}
+.shead{display:flex;align-items:baseline;gap:8px}.shead b{font-size:.93rem}.shead time{font-size:.72rem;color:var(--muted)}
+.sbody p{margin:0;font-size:.95rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.smsg .acts{display:flex;gap:12px;flex-wrap:wrap}
+.smsg .acts button,.smsg .acts a{background:none;border:0;padding:3px 0;font:500 .74rem var(--f-body);color:var(--muted);cursor:pointer;text-decoration:none}
+.smsg .acts button:hover,.smsg .acts a:hover{color:var(--brand-ink);text-decoration:underline}
+.smsg .acts a{color:var(--brand-ink);font-weight:600}
+.smsg .okmark{font:600 .76rem var(--f-body);color:var(--ok)}
+.chat-day{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font:600 .74rem var(--f-body);color:var(--muted)}
+.chat-day::before,.chat-day::after{content:"";flex:1;height:1px;background:var(--line)}
+.chat-day span{border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--surface)}
+.chsec{font:700 .78rem var(--f-body);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 0 8px}
+.chicon{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:8px;background:var(--tile);color:var(--muted)}
+.hash{font:700 1.15rem var(--f-body)}
+.lock{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.chan .chicon{width:40px;height:40px}
+.chan.unread .cmain b{font-weight:800}
+.chinfo{margin:0 0 12px}
+.chinfo .row,.chnew .row,.chedit .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.chdesc{margin:0 0 4px}
+.chnew,.chedit{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.chnew input:not([type]),.chedit input:not([type]){font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--fg)}
+.chnew .chk,.chedit .chk{display:flex;gap:8px;align-items:center;margin-top:4px}
+.muted{color:var(--muted)}
+.chmembers{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.chmembers li{display:flex;align-items:center;gap:10px}.chmembers li .av{width:28px;height:28px;font-size:.7rem;border-radius:6px}
+.chmembers li .linkbtn{margin-left:auto;font-size:.8rem}
+.chinvite{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chinvite select{flex:1 1 160px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--fg)}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.danger-ink{color:var(--bad)!important}
+.delq{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.88rem}
 .composer{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
 .composer textarea{flex:1;font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:10px 14px;resize:none;min-height:44px;max-height:140px}
 .composer .btn{border-radius:999px;min-height:44px}
+.composer textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chat-empty{color:var(--muted);font-size:.9rem;margin:0}
 .escpill{grid-column:1/-1;justify-self:start;font-size:.78rem;font-weight:600;color:var(--warn);background:var(--warn-soft);border-radius:999px;padding:3px 10px}
 .esc-btn{border-color:var(--warn);color:var(--warn);font-weight:600}
@@ -533,6 +562,7 @@ document.getElementById('today').textContent = now.toLocaleDateString('nl-NL',{w
 const daysAgo = n => { const d=new Date(now); d.setDate(d.getDate()-n); return d; };
 
 let machines = [], prints = [], issues = [], notes = {}, msgs = [], SERVICE = {};
+let channels = [], chMembers = [], memberList = [], myEmail = '';
 let mtasks = [], mchecks = [], idle = [], reads = {}, mView = 'vandaag', mFilter = 'all';
 const drafts = {};
 let fromMsg = null;
@@ -540,7 +570,7 @@ const openIds = new Set(); const closedIds = new Set();
 let editId = null, editCtx = null;
 const sameDay = (a,b) => a.toDateString()===b.toDateString();
 const workdaysAgo = n => { const d=new Date(now); let k=0; while(k<n){ d.setDate(d.getDate()-1); if(d.getDay()%6) k++; } return d; };
-const mName = id => (machines.find(x=>x.id===id)||{name:id}).name;
+const mName = id => { const m=machines.find(x=>x.id===id); if(m) return m.name; const c=typeof id==='string'&&id.startsWith('c-')&&channels.find(x=>'c-'+x.id===id); return c?'#'+c.name:id; };
 // Machines met hetzelfde model (bijv. de vier Avinci's) delen hun storingsgeschiedenis
 const modelOf = id => (machines.find(x=>x.id===id)||{}).model||id;
 const siblings = id => machines.filter(x=>x.id!==id && x.model===modelOf(id));
@@ -810,7 +840,8 @@ function renderDrawer(){
 function renderAll(){renderMachines();renderIssues();renderHist();renderDrawer();renderBerichten();renderOnderhoud();renderBadges(); if(machines.some(m=>m.id===current)) renderMachinePage(current);}
 function route(){
   const h=(location.hash||'').slice(1);
-  const isChat = h.startsWith('chat-') && machines.some(m=>'chat-'+m.id===h);
+  const isChat = h.startsWith('chat-') && (machines.length? keyExists(h.slice(5)) : true);
+  if(isChat && h!==current){ chanInfo=h.slice(5)===openInfoFor; openInfoFor=null; chanEdit=false; chanDel=false; }
   current = machines.some(m=>m.id===h)||['storingen','berichten','onderhoud'].includes(h)||isChat ? h : 'overzicht';
   const isM = machines.some(m=>m.id===current);
   document.getElementById('page-machine').hidden=!isM;
@@ -913,24 +944,27 @@ document.getElementById('issueList').addEventListener('change',e=>{
 });
 // ---------- berichten per printer ----------
 function chatHTML(id){
-  const list=msgs.filter(x=>x.m===id).sort((a,b)=>a.d-b.d);
-  let lastDay='';
-  const items=list.map(x=>{const day=x.d.toDateString(); const sep=day!==lastDay?`<span class="chat-day">${sameDay(x.d,now)?'Vandaag':fmt(x.d)}</span>`:''; lastDay=day;
-    const linked=x.issue&&issues.find(i=>i.id===x.issue);
-    return sep+`<div class="msg ${x.uid===myId?'me':''} ${x.ok?'ok':''}"><span class="who">${esc(x.by)}<time>${timeOf(x.d)}</time></span>${x.img?`<button type="button" class="chatimg" data-chatimg="${x.id}" aria-label="Foto op volledig scherm"><img src="${esc(x.img)}" alt="Foto van ${esc(x.by)}" loading="lazy"></button>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}
-      <div class="acts">${x.ok?'<span class="okmark">\u2713 Dit werkte</span>':`<button type="button" data-msgok="${x.id}">\u2713 Dit werkte</button>`}
-      ${linked?`<a href="#storingen" data-openissue="${linked.id}">Storing: ${esc(linked.title.slice(0,30))}</a>`:`<button type="button" data-msg2issue="${x.id}">Maak er een storing van</button>`}</div></div>`}).join('');
-  return `<div class="chat">${items||'<p class="chat-empty">Nog geen berichten. Stel een vraag of vraag collega\u2019s om mee te kijken.</p>'}
-    <form class="composer" data-chat="${id}"><label class="lbl" for="chat-${id}" style="position:absolute;left:-9999px">Bericht</label>
-      <textarea id="chat-${id}" rows="1" placeholder="Typ een bericht">${esc(drafts[id]||'')}</textarea>
-      <button class="btn camb" type="button" data-chatphoto="${id}" aria-label="Foto versturen">${IC.cam}</button><button class="btn primary" type="submit">Verstuur</button></form></div>`;
+  const list=msgs.filter(x=>x.m===id).sort((a,b)=>a.d-b.d), chan=isChanKey(id), c=chan&&chanOf(id);
+  let lastDay='', prev=null;
+  const items=list.map(x=>{const day=x.d.toDateString(); const newDay=day!==lastDay; const sep=newDay?`<div class="chat-day"><span>${sameDay(x.d,now)?'Vandaag':fmt(x.d)}</span></div>`:''; lastDay=day;
+    const cont=!newDay&&prev&&prev.uid===x.uid&&prev.by===x.by&&(x.d-prev.d)<5*60e3; prev=x;
+    const linked=!chan&&x.issue&&issues.find(i=>i.id===x.issue);
+    return sep+`<div class="smsg ${cont?'cont':''} ${x.ok?'ok':''}">${cont?`<time class="side">${timeOf(x.d)}</time>`:`<span class="av" style="--h:${hue(x.by)}" aria-hidden="true">${esc(initials(x.by))}</span>`}
+      <div class="sbody">${cont?'':`<div class="shead"><b>${esc(x.by)}</b><time>${timeOf(x.d)}</time></div>`}${x.img?`<button type="button" class="chatimg" data-chatimg="${x.id}" aria-label="Foto op volledig scherm"><img src="${esc(x.img)}" alt="Foto van ${esc(x.by)}" loading="lazy"></button>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}
+      ${chan?'':`<div class="acts">${x.ok?'<span class="okmark">✓ Dit werkte</span>':`<button type="button" data-msgok="${x.id}">✓ Dit werkte</button>`}
+      ${linked?`<a href="#storingen" data-openissue="${linked.id}">Storing: ${esc(linked.title.slice(0,30))}</a>`:`<button type="button" data-msg2issue="${x.id}">Maak er een storing van</button>`}</div>`}</div></div>`}).join('');
+  const ph=chan?`Bericht aan #${c?c.name:''}`:`Bericht over ${mName(id)}`;
+  return `<div class="chat">${items||`<p class="chat-empty">${chan?`Dit is het begin van #${esc(c?c.name:'')}.`:'Nog geen berichten. Stel een vraag of vraag collega’s om mee te kijken.'}</p>`}
+    <form class="composer" data-chat="${esc(id)}"><label class="lbl" for="chat-${esc(id)}" style="position:absolute;left:-9999px">Bericht</label>
+      <textarea id="chat-${esc(id)}" rows="1" placeholder="${esc(ph)}">${esc(drafts[id]||'')}</textarea>
+      <button class="btn camb" type="button" data-chatphoto="${esc(id)}" aria-label="Foto versturen">${IC.cam}</button><button class="btn primary" type="submit">Verstuur</button></form></div>`;
 }
 document.addEventListener('input',e=>{ const t=e.target.closest('.composer textarea'); if(t){ drafts[t.closest('form').dataset.chat]=t.value; t.style.height='auto'; t.style.height=Math.min(t.scrollHeight,140)+'px'; } });
 document.addEventListener('keydown',e=>{ const t=e.target.closest&&e.target.closest('.composer textarea'); if(t&&e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); t.closest('form').requestSubmit(); } });
 document.addEventListener('submit',e=>{ const f=e.target.closest('.composer'); if(!f) return; e.preventDefault();
   const id=f.dataset.chat, txt=(drafts[id]||'').trim(); if(!txt) return;
   const btn=f.querySelector('button[type=submit]'); btn.disabled=true;
-  sb.from('messages').insert({machine_id:id,body:txt}).then(async({error})=>{ btn.disabled=false;
+  sb.from('messages').insert({...msgTarget(id),body:txt}).then(async({error})=>{ btn.disabled=false;
     if(error){ toast('Versturen lukte niet: '+error.message); return; }
     drafts[id]=''; await refresh(); const ta=document.getElementById('chat-'+id); ta?.focus(); window.scrollTo(0,document.body.scrollHeight); }); });
 document.addEventListener('click',e=>{
@@ -1014,30 +1048,105 @@ escDlg.addEventListener('click',async e=>{
 });
 
 
-// ---------- berichten: kanalen per machine ----------
+// ---------- berichten: kanalen (Slack-stijl) ----------
+// Sleutel per gesprek: machine-id (bijv. 'av1') of 'c-<kanaal-id>'.
+const isChanKey = k => typeof k==='string' && k.startsWith('c-');
+const chanOf = k => channels.find(c=>'c-'+c.id===k);
+const keyExists = k => isChanKey(k) ? !!chanOf(k) : machines.some(m=>m.id===k);
+const msgTarget = k => isChanKey(k) ? {channel_id:+k.slice(2)} : {machine_id:k};
 const unreadOf = id => msgs.filter(x=>x.m===id && x.uid!==myId && (!reads[id] || x.d>reads[id])).length;
 const lastMsgOf = id => { const c=msgs.filter(x=>x.m===id); return c[c.length-1]; };
 const thumbHTML = id => `<span class="dthumb" aria-hidden="true">${PHOTO[id]?`<img src="${PHOTO[id]}" alt="" loading="lazy">`:''}</span>`;
-let readT=null;
+const LOCK='<svg class="lock" viewBox="0 0 24 24" aria-label="besloten"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const hashHTML = c => c.private ? LOCK : '<span class="hash" aria-hidden="true">#</span>';
+const slugify = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+const memberName = email => (memberList.find(x=>x.email===email)||{name:email}).name;
+const membersOf = c => chMembers.filter(x=>x.c===c.id).map(x=>x.email);
+const canManage = c => myRole==='beheer' || c.uid===myId;
+let readT=null, openInfoFor=null, chanInfo=false, chanForm=false, chanEdit=false, chanDel=false;
 function markRead(id){
   const l=lastMsgOf(id); if(!l || (reads[id] && reads[id]>=l.d)) return;
   reads[id]=new Date(); renderBadges();
-  clearTimeout(readT); readT=setTimeout(()=>sb.from('channel_reads').upsert({machine_id:id,last_read_at:new Date().toISOString()},{onConflict:'user_id,machine_id'}).then(({error})=>{ if(error) console.error(error); }),300);
+  clearTimeout(readT); readT=setTimeout(()=>sb.from('channel_reads').upsert({key:id,last_read_at:new Date().toISOString()},{onConflict:'user_id,key'}).then(({error})=>{ if(error) console.error(error); }),300);
+}
+function chanRow(k,label,sub,icon){
+  const l=lastMsgOf(k), u=unreadOf(k);
+  return `<a class="chan ${u?'unread':''}" href="#chat-${esc(k)}">${icon}<span class="cmain"><b>${label}</b><small>${l?`${esc(l.by)}: ${l.t?esc(l.t.slice(0,60)):'Foto'}`:esc(sub)}</small></span><span class="cside">${l?`<time>${sameDay(l.d,now)?timeOf(l.d):fmt(l.d)}</time>`:''}${u?`<span class="ucnt">${u}</span>`:''}</span></a>`;
+}
+function chanInfoHTML(c){
+  const mem=membersOf(c), mine=canManage(c), others=memberList.filter(x=>!mem.includes(x.email));
+  return `<div class="chinfo block">
+    ${chanEdit&&mine?`<form class="chedit" data-chedit="${c.id}">
+      <label class="lbl" for="ce-name">Naam</label><input id="ce-name" value="${esc(c.name)}" maxlength="40" required>
+      <label class="lbl" for="ce-desc">Omschrijving</label><input id="ce-desc" value="${esc(c.desc)}" maxlength="300">
+      <label class="chk"><input type="checkbox" id="ce-priv" ${c.private?'checked':''}> Besloten (alleen op uitnodiging)</label>
+      <div class="row"><button class="btn primary" type="submit">Opslaan</button><button class="btn" type="button" data-chcancel>Annuleren</button></div></form>`
+    :`<p class="chdesc">${c.desc?esc(c.desc):'<span class="muted">Geen omschrijving</span>'}</p>
+      <p class="mtmeta">${c.private?'Besloten kanaal: alleen leden zien het':'Open kanaal: iedereen kan meelezen en schrijven'} · aangemaakt door ${esc(c.by||'onbekend')}</p>
+      ${mine?`<div class="row"><button type="button" class="linkbtn" data-chedit-open>Kanaal bewerken</button>${chanDel?`<span class="delq">Kanaal en alle berichten verwijderen? <button type="button" class="btn danger" data-chdel="${c.id}">Ja, verwijderen</button> <button type="button" class="linkbtn" data-chdelno>Nee</button></span>`:'<button type="button" class="linkbtn danger-ink" data-chdelask>Verwijderen</button>'}</div>`:''}`}
+    ${c.private?`<span class="lbl" style="margin-top:10px">Leden (${mem.length})</span>
+      <ul class="chmembers">${mem.map(e=>`<li><span class="av" style="--h:${hue(memberName(e))}">${esc(initials(memberName(e)))}</span>${esc(memberName(e))}${(mine&&e!==myEmail)?`<button type="button" class="linkbtn" data-chkick="${esc(e)}" aria-label="${esc(memberName(e))} verwijderen uit kanaal">Verwijderen</button>`:''}${e===myEmail?`<button type="button" class="linkbtn" data-chkick="${esc(e)}">Kanaal verlaten</button>`:''}</li>`).join('')}</ul>
+      ${others.length?`<form class="chinvite" data-chinvite="${c.id}"><label class="lbl" for="ci-who" style="position:absolute;left:-9999px">Collega uitnodigen</label><select id="ci-who">${others.map(x=>`<option value="${esc(x.email)}">${esc(x.name)}</option>`).join('')}</select><button class="btn" type="submit">Uitnodigen</button></form>`:''}`:''}
+  </div>`;
 }
 function renderBerichten(){
   const el=document.getElementById('berichten'); if(!el||!machines.length) return;
   if(current.startsWith('chat-')){
-    const id=current.slice(5), m=machines.find(x=>x.id===id); if(!m) return;
-    el.innerHTML=`<div class="chathead"><a class="chback" href="#berichten" aria-label="Terug naar alle kanalen">&lsaquo;</a>${thumbHTML(id)}<div class="chtitle"><b>${esc(m.name)}</b><small>${esc(m.type||'')}</small></div><a class="linkbtn" href="#${esc(id)}">Machine</a></div>
-      <div class="chatview">${chatHTML(id)}</div>`;
-    if(document.visibilityState==='visible') markRead(id);
+    const k=current.slice(5);
+    if(isChanKey(k)){
+      const c=chanOf(k); if(!c){ el.innerHTML='<p class="empty">Dit kanaal bestaat niet meer of je bent er geen lid van.</p><a class="linkbtn" href="#berichten">Terug naar berichten</a>'; return; }
+      el.innerHTML=`<div class="chathead"><a class="chback" href="#berichten" aria-label="Terug naar alle kanalen">&lsaquo;</a><span class="chicon">${hashHTML(c)}</span><div class="chtitle"><b>${esc(c.name)}</b><small>${c.private?`${membersOf(c).length} leden · besloten`:esc(c.desc||'Open kanaal')}</small></div><button type="button" class="linkbtn" data-chinfo aria-expanded="${chanInfo}">Info</button></div>
+        ${chanInfo?chanInfoHTML(c):''}<div class="chatview">${chatHTML(k)}</div>`;
+    } else {
+      const m=machines.find(x=>x.id===k); if(!m) return;
+      el.innerHTML=`<div class="chathead"><a class="chback" href="#berichten" aria-label="Terug naar alle kanalen">&lsaquo;</a>${thumbHTML(k)}<div class="chtitle"><b>${esc(m.name)}</b><small>${esc(m.type||'')}</small></div><a class="linkbtn" href="#${esc(k)}">Machine</a></div>
+        <div class="chatview">${chatHTML(k)}</div>`;
+    }
+    if(document.visibilityState==='visible') markRead(k);
     return;
   }
-  const rows=machines.map(m=>({m,l:lastMsgOf(m.id),u:unreadOf(m.id)})).sort((a,b)=>(b.l?b.l.d:0)-(a.l?a.l.d:0));
-  el.innerHTML=`<div class="toolbar"><h2>Berichten</h2></div>
-    <div class="chanlist">${rows.map(({m,l,u})=>`<a class="chan ${u?'unread':''}" href="#chat-${esc(m.id)}">${thumbHTML(m.id)}<span class="cmain"><b>${esc(m.name)}</b><small>${l?`${esc(l.by)}: ${l.t?esc(l.t.slice(0,60)):'Foto'}`:'Nog geen berichten'}</small></span><span class="cside">${l?`<time>${sameDay(l.d,now)?timeOf(l.d):fmt(l.d)}</time>`:''}${u?`<span class="ucnt">${u}</span>`:''}</span></a>`).join('')}</div>`;
+  const chs=channels.slice().sort((a,b)=>a.sort-b.sort||a.name.localeCompare(b.name));
+  const mrows=machines.map(m=>({m,l:lastMsgOf(m.id)})).sort((a,b)=>(b.l?b.l.d:0)-(a.l?a.l.d:0));
+  el.innerHTML=`<div class="toolbar"><h2>Berichten</h2><button type="button" class="btn" data-chnew aria-expanded="${chanForm}">+ Kanaal</button></div>
+    ${chanForm?`<form class="block chnew" id="chNew"><label class="lbl" for="cn-name">Naam van het kanaal</label><input id="cn-name" maxlength="40" placeholder="bijv. planning" required autocomplete="off"><small class="muted" id="cn-slug"></small>
+      <label class="lbl" for="cn-desc">Waar gaat het over? (optioneel)</label><input id="cn-desc" maxlength="300">
+      <label class="chk"><input type="checkbox" id="cn-priv"> Besloten: alleen collega's die je uitnodigt</label>
+      <div class="row"><button class="btn primary" type="submit">Aanmaken</button><button class="btn" type="button" data-chnew>Annuleren</button></div></form>`:''}
+    <h3 class="chsec">Kanalen</h3>
+    <div class="chanlist">${chs.map(c=>chanRow('c-'+c.id,esc(c.name),c.desc||'Nog geen berichten',`<span class="chicon">${hashHTML(c)}</span>`)).join('')||'<p class="empty" style="padding:12px">Nog geen kanalen.</p>'}</div>
+    <h3 class="chsec">Machines</h3>
+    <div class="chanlist">${mrows.map(({m})=>chanRow(m.id,esc(m.name),'Nog geen berichten',thumbHTML(m.id))).join('')}</div>`;
 }
+const initials = n => (n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const hue = n => [...(n||'')].reduce((a,ch)=>(a*31+ch.charCodeAt(0))%360,7);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&current.startsWith('chat-')) markRead(current.slice(5)); });
+document.addEventListener('input',e=>{ if(e.target.id==='cn-name'){ const s=slugify(e.target.value); document.getElementById('cn-slug').textContent=s?'Wordt: #'+s:''; } });
+document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-chnew]')){ chanForm=!chanForm; renderBerichten(); if(chanForm) document.getElementById('cn-name')?.focus(); return; }
+  if(e.target.closest('[data-chinfo]')){ chanInfo=!chanInfo; chanEdit=false; chanDel=false; renderBerichten(); return; }
+  if(e.target.closest('[data-chedit-open]')){ chanEdit=true; renderBerichten(); document.getElementById('ce-name')?.focus(); return; }
+  if(e.target.closest('[data-chcancel]')){ chanEdit=false; renderBerichten(); return; }
+  if(e.target.closest('[data-chdelask]')){ chanDel=true; renderBerichten(); return; }
+  if(e.target.closest('[data-chdelno]')){ chanDel=false; renderBerichten(); return; }
+  const d=e.target.closest('[data-chdel]'); if(d){ d.disabled=true; const ok=await save(sb.from('channels').delete().eq('id',+d.dataset.chdel),'Kanaal verwijderd'); if(ok!==false){ chanInfo=false; chanDel=false; location.hash='berichten'; } return; }
+  const kk=e.target.closest('[data-chkick]'); if(kk){ const c=chanOf(current.slice(5)); if(!c) return; kk.disabled=true; const self=kk.dataset.chkick===myEmail;
+    await save(sb.from('channel_members').delete().eq('channel_id',c.id).eq('email',kk.dataset.chkick), self?'Je hebt het kanaal verlaten':'Verwijderd uit kanaal'); if(self){ chanInfo=false; location.hash='berichten'; } return; }
+});
+document.addEventListener('submit',async e=>{
+  if(e.target.id==='chNew'){ e.preventDefault();
+    const name=slugify(document.getElementById('cn-name').value); if(!name){ toast('Geef het kanaal een naam'); return; }
+    if(channels.some(c=>c.name===name)){ toast('#'+name+' bestaat al'); return; }
+    const {error}=await sb.from('channels').insert({name,description:document.getElementById('cn-desc').value.trim(),private:document.getElementById('cn-priv').checked});
+    if(error){ toast('Aanmaken lukte niet: '+error.message); return; }
+    chanForm=false; await refresh(); const c=channels.find(x=>x.name===name);
+    if(c){ if(c.private) openInfoFor='c-'+c.id; location.hash='chat-c-'+c.id; } toast('#'+name+' aangemaakt'); return; }
+  const ed=e.target.closest('[data-chedit]'); if(ed){ e.preventDefault();
+    const name=slugify(document.getElementById('ce-name').value); if(!name) return;
+    const ok=await save(sb.from('channels').update({name,description:document.getElementById('ce-desc').value.trim(),private:document.getElementById('ce-priv').checked}).eq('id',+ed.dataset.chedit),'Kanaal bijgewerkt');
+    chanEdit=false; renderBerichten(); return; }
+  const inv=e.target.closest('[data-chinvite]'); if(inv){ e.preventDefault();
+    const em=document.getElementById('ci-who').value; await save(sb.from('channel_members').insert({channel_id:+inv.dataset.chinvite,email:em}),memberName(em)+' toegevoegd'); return; }
+});
 let chatPhotoFor=null;
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-chatphoto]'); if(!b) return; chatPhotoFor=b.dataset.chatphoto; const f=document.getElementById('chatFile'); f.value=''; f.click(); });
 document.getElementById('chatFile').addEventListener('change',async e=>{
@@ -1047,7 +1156,7 @@ document.getElementById('chatFile').addEventListener('change',async e=>{
     const blob=await shrink(file); const path=`${id}/${new Date().toISOString().slice(0,10)}-${Math.random().toString(36).slice(2,10)}.jpg`;
     const up=await sb.storage.from('chat').upload(path,blob,{contentType:'image/jpeg',upsert:false}); if(up.error) throw up.error;
     const txt=(drafts[id]||'').trim();
-    const {error}=await sb.from('messages').insert({machine_id:id,body:txt,photo_path:path}); if(error) throw error;
+    const {error}=await sb.from('messages').insert({...msgTarget(id),body:txt,photo_path:path}); if(error) throw error;
     drafts[id]=''; await refresh(); window.scrollTo(0,document.body.scrollHeight);
   }catch(err){ console.error(err); toast('Foto versturen lukte niet: '+(err.message||err)); }
 });
@@ -1144,7 +1253,7 @@ function renderOnderhoud(){
     ${body}`;
 }
 function renderBadges(){
-  const u=machines.reduce((a,m)=>a+unreadOf(m.id),0); document.getElementById('msgCnt').textContent=u||'';
+  const u=machines.reduce((a,m)=>a+unreadOf(m.id),0)+channels.reduce((a,c)=>a+unreadOf('c-'+c.id),0); document.getElementById('msgCnt').textContent=u||'';
   const n=instances().filter(x=>needsNow(x.t,x.mid)).length; document.getElementById('mtCnt').textContent=n||'';
 }
 document.addEventListener('click',async e=>{
@@ -1205,7 +1314,7 @@ const sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:tr
 let myId=null, myName='', myRole='', readsInit=false, live=null, urlCache={}, refreshTimer=null, booted=false;
 const toD = v => new Date(v);
 async function loadAll(){
-  const [m,p,i,n,x,mt,mc,rd,idl]=await Promise.all([
+  const [m,p,i,n,x,mt,mc,rd,idl,ch,cm,mb]=await Promise.all([
     sb.from('machines').select('*').order('sort'),
     sb.from('testprints').select('*').order('created_at',{ascending:false}).limit(1500),
     sb.from('issues').select('*').order('created_at',{ascending:false}).limit(3000),
@@ -1214,16 +1323,22 @@ async function loadAll(){
     sb.from('maint_tasks').select('*').order('sort'),
     sb.from('maint_checks').select('*').order('created_at',{ascending:false}).limit(20000),
     sb.from('channel_reads').select('*'),
-    sb.from('maint_idle').select('*').order('day',{ascending:false}).limit(2000)]);
-  const bad=[m,p,i,n,x,mt,mc,rd,idl].find(r=>r.error); if(bad) throw bad.error;
+    sb.from('maint_idle').select('*').order('day',{ascending:false}).limit(2000),
+    sb.from('channels').select('*'),
+    sb.from('channel_members').select('channel_id,email'),
+    sb.from('members').select('email,name,role').order('name')]);
+  const bad=[m,p,i,n,x,mt,mc,rd,idl,ch,cm,mb].find(r=>r.error); if(bad) throw bad.error;
   const needC=[...new Set(x.data.map(r=>r.photo_path).filter(Boolean))].filter(k=>!urlCache['chat:'+k]);
   for(let k=0;k<needC.length;k+=100){ const {data}=await sb.storage.from('chat').createSignedUrls(needC.slice(k,k+100),43200); (data||[]).forEach(d=>{ if(d.signedUrl&&d.path) urlCache['chat:'+d.path]=d.signedUrl; }); }
   mtasks=mt.data.map(r=>({id:r.id,model:r.model,title:r.title,details:r.details||'',iv:r.interval_days,src:r.source||'',active:r.active,sort:r.sort}));
   mchecks=mc.data.map(r=>({id:r.id,task:r.task_id,m:r.machine_id,d:toD(r.created_at),by:r.by_name||'',uid:r.created_by,note:r.note||''}));
   idle=idl.data.map(r=>({id:r.id,m:r.machine_id,day:r.day,by:r.by_name||'',uid:r.created_by}));
-  reads=Object.fromEntries(rd.data.map(r=>[r.machine_id,toD(r.last_read_at)]));
+  channels=ch.data.map(r=>({id:r.id,name:r.name,desc:r.description||'',private:r.private,sort:r.sort,uid:r.created_by,by:r.by_name||''}));
+  chMembers=cm.data.map(r=>({c:r.channel_id,email:r.email}));
+  memberList=mb.data;
+  reads=Object.fromEntries(rd.data.map(r=>[r.key,toD(r.last_read_at)]));
   if(!rd.data.length && !readsInit && m.data.length){ readsInit=true; const t=new Date().toISOString();
-    await sb.from('channel_reads').upsert(m.data.map(r=>({machine_id:r.id,last_read_at:t})),{onConflict:'user_id,machine_id'}); m.data.forEach(r=>reads[r.id]=new Date(t)); }
+    const keys=m.data.map(r=>r.id).concat(ch.data.map(r=>'c-'+r.id)); await sb.from('channel_reads').upsert(keys.map(k=>({key:k,last_read_at:t})),{onConflict:'user_id,key'}); keys.forEach(k=>reads[k]=new Date(t)); }
   const need=[...new Set(p.data.map(r=>r.photo_path).filter(Boolean))].filter(k=>!urlCache[k]);
   for(let k=0;k<need.length;k+=100){ const {data}=await sb.storage.from('testprints').createSignedUrls(need.slice(k,k+100),43200); (data||[]).forEach(d=>{ if(d.signedUrl&&d.path) urlCache[d.path]=d.signedUrl; }); }
   machines=m.data.map(r=>({id:r.id,name:r.name,type:r.type,model:r.model||r.id,tp:r.needs_testprint!==false}));
@@ -1235,7 +1350,7 @@ async function loadAll(){
   notes={}; n.data.forEach(r=>{ const iss=issues.find(z=>z.id===r.issue_id);
     (notes[r.issue_id]=notes[r.issue_id]||[]).push({t:r.body,d:toD(r.created_at),kind:r.kind==='chat'?'':(r.kind||''),
       by:r.kind==='monteur'?`${iss?.esc?.to||'Monteur'} (vastgelegd door ${r.by_name})`:(r.by_name||'')}); });
-  msgs=x.data.map(r=>({id:r.id,m:r.machine_id,by:r.by_name||'',uid:r.created_by,d:toD(r.created_at),t:r.body||'',ok:r.worked,issue:r.issue_id,img:r.photo_path?urlCache['chat:'+r.photo_path]||null:null}));
+  msgs=x.data.map(r=>({id:r.id,m:r.machine_id||('c-'+r.channel_id),by:r.by_name||'',uid:r.created_by,d:toD(r.created_at),t:r.body||'',ok:r.worked,issue:r.issue_id,img:r.photo_path?urlCache['chat:'+r.photo_path]||null:null}));
 }
 function fillSelects(){
   const opts=machines.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
@@ -1257,7 +1372,7 @@ async function save(q,okMsg){
   if(error){ console.error(error); toast('Opslaan lukte niet: '+error.message); return false; }
   await refresh(); if(okMsg) toast(okMsg); return true;
 }
-function liveRefresh(){ clearTimeout(refreshTimer); refreshTimer=setTimeout(()=>{ if(!escDlg.hidden||!lb.hidden||document.activeElement?.closest?.('#issueForm,.ibody,.mt-add')) return liveRefresh(); refresh(); },600); }
+function liveRefresh(){ clearTimeout(refreshTimer); refreshTimer=setTimeout(()=>{ if(!escDlg.hidden||!lb.hidden||document.activeElement?.closest?.('#issueForm,.ibody,.mt-add,#chNew,.chedit,.chinvite')) return liveRefresh(); refresh(); },600); }
 async function shrink(file){
   const bmp=await createImageBitmap(file); const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
   const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
@@ -1287,7 +1402,7 @@ document.getElementById('logoutBtn').addEventListener('click',logout);
 document.getElementById('aLogout1').addEventListener('click',logout);
 async function enter(session){
   myId=session.user.id;
-  const email=(session.user.email||'').toLowerCase();
+  const email=(session.user.email||'').toLowerCase(); myEmail=email;
   const {data:me}=await sb.from('members').select('name,role').eq('email',email).maybeSingle();
   if(!me){ showAuth('wait',`Je bent ingelogd als ${email}, maar je staat nog niet op de lijst van testers. Vraag Dennis om je toe te voegen en log daarna opnieuw in.`); return; }
   myName=me.name; myRole=me.role; document.getElementById('whoami').textContent=`Ingelogd als ${me.name}`;
@@ -1297,7 +1412,7 @@ async function enter(session){
 }
 // ---------- automatisch bijwerken ----------
 // Bij elke update: verhoog APP_VERSION hier én in version.json (zelfde waarde).
-const APP_VERSION='2026-12-01-11';
+const APP_VERSION='2026-12-02-1';
 let uploading=false;
 const busy=()=>uploading||!escDlg.hidden||!document.getElementById('issueForm').hidden
   ||[...document.querySelectorAll('textarea,input:not([type=file]):not([type=search])')].some(el=>el.value&&el.closest('.composer,#issueForm,.ibody'));
