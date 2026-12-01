@@ -274,6 +274,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .notes{display:flex;flex-direction:column;gap:8px}
 .notes div{border-left:2px solid var(--line);padding-left:10px}
 .ibody .mono{font-family:var(--f-mono);font-size:.78rem;color:var(--muted)}
+.editrow{display:flex;justify-content:flex-end;margin:-4px 0 -6px}
+.linkbtn{border:0;background:none;color:var(--brand-ink);font-weight:600;padding:6px 4px;min-height:36px}
+.linkbtn:hover{text-decoration:underline}
+.editform input,.editform select{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:9px 10px;width:100%}
+.editform textarea{font-size:16px}
 .ibody textarea{font:inherit;font-size:.92rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:9px 10px;width:100%}
 .item h3{margin:0;font-size:.98rem;font-weight:600}
 .item p{margin:0;color:var(--muted);font-size:.88rem;grid-column:1/-1}
@@ -435,6 +440,7 @@ let machines = [], prints = [], issues = [], notes = {}, msgs = [], SERVICE = {}
 const drafts = {};
 let fromMsg = null;
 const openIds = new Set(); const closedIds = new Set();
+let editId = null, editCtx = null;
 const sameDay = (a,b) => a.toDateString()===b.toDateString();
 const workdaysAgo = n => { const d=new Date(now); let k=0; while(k<n){ d.setDate(d.getDate()-1); if(d.getDay()%6) k++; } return d; };
 const mName = id => (machines.find(x=>x.id===id)||{name:id}).name;
@@ -620,8 +626,20 @@ function issueHTML(i, editable, showM){
     : `<span class="pill ${i.st==='Opgelost'?'ok':i.st==='Open'?'bad':'warn'}">${i.st}</span>`;
   const n = notes[i.id]||[];
   let body = '';
-  if(open){
+  const editing = open && editId===i.id && editCtx===ctx;
+  if(editing){
+    const k=`${i.id}-${ctx}`;
+    body = `<div class="ibody editform">
+      <label class="lbl" for="et-${k}">Titel</label><input id="et-${k}" maxlength="200" value="${esc(i.title)}">
+      <label class="lbl" for="ed-${k}">Toelichting</label><textarea id="ed-${k}" rows="3">${esc(i.desc)}</textarea>
+      <label class="lbl" for="es-${k}">Ernst</label><select id="es-${k}">${[['hoog','Hoog: machine staat stil'],['middel','Middel: print met afwijking'],['laag','Laag: kan wachten']].map(([v,l])=>`<option value="${v}" ${v===i.sev?'selected':''}>${l}</option>`).join('')}</select>
+      ${i.sol?`<label class="lbl" for="eso-${k}">Oplossing</label><textarea id="eso-${k}" rows="4">${esc(i.sol)}</textarea>
+      <label class="lbl" for="esot-${k}">Opgelost door</label><select id="esot-${k}"><option value="intern" ${i.solType!=='monteur'?'selected':''}>Intern (eigen medewerker)</option><option value="monteur" ${i.solType==='monteur'?'selected':''}>Monteur (extern)</option></select>`:''}
+      <div class="row"><button class="btn primary" data-saveedit="${i.id}" data-ctx="${ctx}">Wijzigingen opslaan</button><button class="btn" data-canceledit>Annuleren</button></div>
+    </div>`;
+  } else if(open){
     body = `<div class="ibody">
+      <div class="editrow"><button class="btn linkbtn" data-editissue="${i.id}" data-ctx="${ctx}">\u270e Bewerken</button></div>
       ${i.sol?`<div class="sol"><span class="lbl">Oplossing</span><p>${editable?hl(i.sol):esc(i.sol)}</p>${solMeta(i)}</div>`
              :`<div class="sol none"><span class="lbl">Oplossing</span><p>Nog geen oplossing vastgelegd.</p></div>`}
       ${n.length?`<div class="notes"><span class="lbl">Voortgang</span>${n.map(x=>`<div class="${x.kind||''}"><p>${esc(x.t)}</p><span class="mono">${esc(x.by)} · ${fmt(x.d)}</span></div>`).join('')}</div>`:''}
@@ -636,7 +654,7 @@ function issueHTML(i, editable, showM){
       <button class="itoggle" data-toggle="${i.id}" aria-expanded="${open}"><span>${editable?hl(i.title):esc(i.title)}</span><span class="chev" aria-hidden="true">›</span></button>
       ${status}
       ${i.desc?`<p>${editable?hl(i.desc):esc(i.desc)}</p>`:''}
-      <div class="meta"><span class="${editable||showM?'mlabel':''}">${editable||showM?mName(i.m):'ernst '+i.sev}</span><span class="mono">${fmt(i.d)} · ${esc(i.by)}${editable||showM?' · ernst '+i.sev:''}</span></div>
+      <div class="meta"><span class="${editable||showM?'mlabel':''}">${editable||showM?mName(i.m):'ernst '+i.sev}</span><span class="mono">${fmt(i.d)} · ${esc(i.by)}${editable||showM?' · ernst '+i.sev:''}${i.edD?` · bewerkt ${fmt(i.edD)} door ${esc(i.edBy)}`:''}</span></div>
       ${i.esc&&i.st!=='Opgelost'?`<span class="escpill">Bij monteur \u00b7 ${esc(i.esc.to)} sinds ${fmt(i.esc.d)}</span>`:''}
       ${i.sol&&!open?'<span class="hint">Oplossing bekijken</span>':''}
       ${body}
@@ -646,6 +664,19 @@ function issueHTML(i, editable, showM){
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-toggle]');
   if(t){ const id=+t.dataset.toggle; if(t.getAttribute('aria-expanded')==='true'){openIds.delete(id);closedIds.add(id);}else{openIds.add(id);closedIds.delete(id);} renderAll(); return; }
+  const ed=e.target.closest('[data-editissue]');
+  if(ed){ editId=+ed.dataset.editissue; editCtx=ed.dataset.ctx; renderAll(); document.getElementById(`et-${editId}-${editCtx}`)?.focus(); return; }
+  if(e.target.closest('[data-canceledit]')){ editId=null; editCtx=null; renderAll(); return; }
+  const sv=e.target.closest('[data-saveedit]');
+  if(sv){ const id=+sv.dataset.saveedit, k=`${id}-${sv.dataset.ctx}`;
+    const title=document.getElementById('et-'+k).value.trim(); if(!title){ toast('Een storing heeft een titel nodig'); return; }
+    const upd={title,description:document.getElementById('ed-'+k).value.trim(),severity:document.getElementById('es-'+k).value};
+    const so=document.getElementById('eso-'+k);
+    if(so){ const v=so.value.trim(); if(!v){ toast('De oplossing mag niet leeg zijn'); so.focus(); return; } upd.solution=v; upd.solution_type=document.getElementById('esot-'+k).value; }
+    sv.disabled=true; editId=null; editCtx=null;
+    const ok=await save(sb.from('issues').update(upd).eq('id',id),'Storing aangepast');
+    if(!ok){ editId=id; editCtx=sv.dataset.ctx; renderAll(); }
+    return; }
   const s=e.target.closest('[data-savesol],[data-addnote]');
   if(!s) return;
   const id=+(s.dataset.savesol||s.dataset.addnote);
@@ -899,7 +930,7 @@ async function loadAll(){
   prints=p.data.map(r=>({id:r.id,m:r.machine_id,d:toD(r.created_at),by:r.by_name||'',r:r.result,img:r.photo_path?urlCache[r.photo_path]||null:null}));
   issues=i.data.map(r=>({id:r.id,m:r.machine_id,sev:r.severity,title:r.title,desc:r.description||'',st:r.status,d:toD(r.created_at),by:r.by_name||'',
     src:r.source==='whatsapp'?'whatsapp':undefined,sol:r.solution||undefined,solBy:r.solved_by_name,solType:r.solution_type,solD:r.solved_at?toD(r.solved_at):null,
-    esc:r.escalated_to?{to:r.escalated_to,d:toD(r.escalated_at||r.created_at)}:null}));
+    esc:r.escalated_to?{to:r.escalated_to,d:toD(r.escalated_at||r.created_at)}:null,edBy:r.edited_by_name||'',edD:r.edited_at?toD(r.edited_at):null}));
   notes={}; n.data.forEach(r=>{ const iss=issues.find(z=>z.id===r.issue_id);
     (notes[r.issue_id]=notes[r.issue_id]||[]).push({t:r.body,d:toD(r.created_at),kind:r.kind==='chat'?'':(r.kind||''),
       by:r.kind==='monteur'?`${iss?.esc?.to||'Monteur'} (vastgelegd door ${r.by_name})`:(r.by_name||'')}); });
@@ -961,7 +992,7 @@ async function enter(session){
 }
 // ---------- automatisch bijwerken ----------
 // Bij elke update: verhoog APP_VERSION hier én in version.json (zelfde waarde).
-const APP_VERSION='2026-12-01-2';
+const APP_VERSION='2026-12-01-3';
 let uploading=false;
 const busy=()=>uploading||!escDlg.hidden||!document.getElementById('issueForm').hidden
   ||[...document.querySelectorAll('textarea,input:not([type=file]):not([type=search])')].some(el=>el.value&&el.closest('.composer,#issueForm,.ibody'));
