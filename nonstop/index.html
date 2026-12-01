@@ -372,7 +372,8 @@ mark{background:var(--brand-soft);color:inherit;padding:0 2px;border-radius:2px;
     <div class="authlogo" id="authLogo"></div>
     <h1>Printerlogboek</h1>
     <p class="authsub">Alpha-versie voor Nonstop Printing</p>
-    <form id="authForm" autocomplete="on">
+    <p class="authmsg" id="authLoading">Even geduld, de app wordt geladen\u2026</p>
+    <form id="authForm" autocomplete="on" hidden>
       <label>E-mailadres<input id="aEmail" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required></label>
       <label>Wachtwoord<input id="aPass" name="password" type="password" autocomplete="current-password" minlength="8" required></label>
       <div class="row"><button class="btn primary" type="submit" id="aLogin">Inloggen</button><button class="btn" type="button" id="aSignup">Account aanmaken</button></div>
@@ -1035,7 +1036,7 @@ const authEl=document.getElementById('authscreen'), aMsg=document.getElementById
 try{ const le=localStorage.getItem('printerlog-email'); if(le) aEmail.value=le; }catch(_){}
 document.getElementById('authLogo').innerHTML=document.querySelector('.brandbar .logo')?.outerHTML||'';
 function showAuth(mode,text){
-  authEl.hidden=false; document.getElementById('authForm').hidden=mode==='wait'; document.getElementById('authWait').hidden=mode!=='wait';
+  authEl.hidden=false; document.getElementById('authLoading').hidden=true; document.getElementById('authForm').hidden=mode==='wait'; document.getElementById('authWait').hidden=mode!=='wait';
   if(mode==='wait') document.getElementById('aWaitMsg').textContent=text; else aMsg.textContent=text||'';
 }
 document.getElementById('authForm').addEventListener('submit',async e=>{ e.preventDefault();
@@ -1063,7 +1064,7 @@ async function enter(session){
 }
 // ---------- automatisch bijwerken ----------
 // Bij elke update: verhoog APP_VERSION hier én in version.json (zelfde waarde).
-const APP_VERSION='2026-12-01-7';
+const APP_VERSION='2026-12-01-8';
 let uploading=false;
 const busy=()=>uploading||!escDlg.hidden||!document.getElementById('issueForm').hidden
   ||[...document.querySelectorAll('textarea,input:not([type=file]):not([type=search])')].some(el=>el.value&&el.closest('.composer,#issueForm,.ibody'));
@@ -1081,6 +1082,8 @@ async function checkVersion(){
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkVersion(); });
 setInterval(checkVersion,5*60000);
 checkVersion();
+// al eerder ingelogd? dan meteen de app tonen in plaats van het inlogscherm
+try{ if(localStorage.getItem('sb-uqyluxodmnuctynycsmm-auth-token')){ authEl.hidden=true; renderMachines(); } }catch(_){}
 sb.auth.onAuthStateChange((ev,session)=>{
   if(session && (ev==='SIGNED_IN'||ev==='INITIAL_SESSION')){ if(session.user.id!==myId) setTimeout(()=>enter(session),0); }
   if(!session){ myId=null; showAuth('login'); }
