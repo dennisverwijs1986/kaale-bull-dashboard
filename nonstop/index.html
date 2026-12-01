@@ -440,7 +440,7 @@ const mName = id => (machines.find(x=>x.id===id)||{name:id}).name;
 // Machines met hetzelfde model (bijv. de vier Avinci's) delen hun storingsgeschiedenis
 const modelOf = id => (machines.find(x=>x.id===id)||{}).model||id;
 const siblings = id => machines.filter(x=>x.id!==id && x.model===modelOf(id));
-const modelPl = mo => /[aeiouy]$/i.test(mo) ? mo+"'s" : mo+'s';
+const modelPl = mo => /\d$/.test(mo) ? mo : /[aeiouy]$/i.test(mo) ? mo+"'s" : mo+'s';
 const sameModel = (a,b) => a===b || modelOf(a)===modelOf(b);
 const lastPrint = id => prints.filter(p=>p.m===id).sort((a,b)=>b.d-a.d)[0];
 const resLabel = {ok:['Goed','ok'],warn:['Afwijking','warn'],bad:['Afgekeurd','bad'],pending:['Te beoordelen','info']};
@@ -493,32 +493,33 @@ const statusWord = (w,today) => w[1]==='bad' ? ['Staat','stil','st-bad'] : w[1]=
 const timeOf = d => d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
 function renderMachines(){
   if(!machines.length){ document.getElementById('overview').innerHTML='<p class="empty" style="padding:24px 0">Machines laden\u2026</p>'; return; }
-  const done = machines.filter(m=>{const p=lastPrint(m.id);return p&&sameDay(p.d,now)}).length;
+  const tpM = machines.filter(m=>m.tp);
+  const done = tpM.filter(m=>{const p=lastPrint(m.id);return p&&sameDay(p.d,now)}).length;
   const ws = machines.map(m=>worstOf(m.id)[1]);
   const nBad=ws.filter(x=>x==='bad').length, nWarn=ws.filter(x=>x==='warn').length;
-  const word = nBad ? ['Actie','nodig','st-bad'] : nWarn ? ['Let','op','st-warn'] : done<machines.length ? ['Nog','testen','st-warn'] : ['Alles','goed',''];
+  const word = nBad ? ['Actie','nodig','st-bad'] : nWarn ? ['Let','op','st-warn'] : done<tpM.length ? ['Nog','testen','st-warn'] : ['Alles','goed',''];
   const sub = nBad ? `${nBad} ${nBad===1?'machine staat':'machines staan'} stil${nWarn?`, ${nWarn} met aandachtspunt`:''}` : nWarn ? `${nWarn} ${nWarn===1?'machine':'machines'} met aandachtspunt` : 'Alle machines draaien';
   document.getElementById('overview').innerHTML=`
     <div class="hero">
       <div class="hero-top"><span class="chip">Status vandaag</span></div>
       <p class="hero-sub">${sub}</p>
       <h2 class="bigword"><span class="${word[2]}">${word[0]}</span><span class="${word[2]}">${word[1]}</span></h2>
-      <div class="hero-art">${(()=>{const f=machines.find(m=>worstOf(m.id)[1]==='bad')||machines.find(m=>worstOf(m.id)[1]==='warn')||machines.find(m=>m.id==='ana')||machines[0];return `<img src="${PHOTO[f.id]}" alt="${f.name}"><span class="art-cap">${f.name}</span>`})()}</div>
+      <div class="hero-art">${(()=>{const ph=machines.filter(m=>PHOTO[m.id]);const f=ph.find(m=>worstOf(m.id)[1]==='bad')||ph.find(m=>worstOf(m.id)[1]==='warn')||ph.find(m=>m.id==='ana')||ph[0];return f?`<img src="${PHOTO[f.id]}" alt="${esc(f.name)}"><span class="art-cap">${esc(f.name)}</span>`:''})()}</div>
     </div>
-    <div class="updated"><span class="u">Bijgewerkt ${fmt(now)} ${timeOf(now)}<small>${issues.filter(i=>i.st!=='Opgelost').length} open storingen</small></span><span class="metric"><b>${done}/${machines.length}</b><small>testprints vandaag</small></span></div>
+    <div class="updated"><span class="u">Bijgewerkt ${fmt(now)} ${timeOf(now)}<small>${issues.filter(i=>i.st!=='Opgelost').length} open storingen</small></span><span class="metric"><b>${done}/${tpM.length}</b><small>testprints vandaag</small></span></div>
     <div class="quick">
       <button type="button" data-go="storingen" data-new>${IC.alert}<span>Storing melden</span></button>
       <button type="button" data-go="storingen" data-focus-search>${IC.search}<span>Zoeken</span></button>
     </div>
     <h2 class="section-h">Machines</h2>
     <div class="tiles">${machines.map(m=>{const w=worstOf(m.id),p=lastPrint(m.id),t=p&&sameDay(p.d,now);
-      return `<a class="tile ${w[1]==='bad'?'alert':''}" href="#${m.id}"><span class="dot ${w[1]}" aria-hidden="true"></span><b>${m.name}</b><small>${w[0]} · ${t?'testprint gedaan':'testprint ontbreekt'}</small>${PHOTO[m.id]?`<img class="tile-img" src="${PHOTO[m.id]}" alt="" loading="lazy">`:''}</a>`}).join('')}</div>`;
+      return `<a class="tile ${w[1]==='bad'?'alert':''}" href="#${m.id}"><span class="dot ${w[1]}" aria-hidden="true"></span><b>${m.name}</b><small>${w[0]}${m.tp?` · ${t?'testprint gedaan':'testprint ontbreekt'}`:''}</small>${PHOTO[m.id]?`<img class="tile-img" src="${PHOTO[m.id]}" alt="" loading="lazy">`:''}</a>`}).join('')}</div>`;
 }
 const worstOf = id => { const o=issues.filter(i=>i.m===id && i.st!=='Opgelost'); return o.find(i=>i.sev==='hoog') ? ['Staat stil','bad'] : o.length ? ['Aandachtspunt','warn'] : ['Draait','ok']; };
 
 function renderMachinePage(id){
   const m=machines.find(x=>x.id===id); if(!m) return;
-  const w=worstOf(id), h=histStrip(id), p=lastPrint(id), today=p&&sameDay(p.d,now), word=statusWord(w,today);
+  const w=worstOf(id), h=histStrip(id), p=lastPrint(id), today=p&&sameDay(p.d,now), word=statusWord(w,today||!m.tp);
   const openI=issues.filter(i=>i.m===id && i.st!=='Opgelost').sort((a,b)=>b.d-a.d);
   const solved=issues.filter(i=>i.m===id && i.st==='Opgelost').sort((a,b)=>b.d-a.d);
   const sib=siblings(id), sibIds=new Set(sib.map(x=>x.id));
@@ -530,14 +531,14 @@ function renderMachinePage(id){
   document.getElementById('page-machine').innerHTML=`
     <div class="hero">
       <div class="hero-top"><a class="chip" href="#overzicht">&larr; Overzicht</a></div>
-      <p class="hero-sub">${m.name} <span style="font-weight:400;color:var(--muted)">· ${m.type}</span></p>
+      <p class="hero-sub">${esc(m.name)}${m.type?` <span style="font-weight:400;color:var(--muted)">· ${esc(m.type)}</span>`:''}</p>
       <h2 class="bigword ${swipeDir?'fadein':''}"><span class="${word[2]}">${word[0]}</span><span class="${word[2]}">${word[1]}</span></h2>
-      <div class="hero-art ${swipeDir>0?'slide-l':swipeDir<0?'slide-r':''}">${PHOTO[id]?`<img class="ph-${id}" src="${PHOTO[id]}" alt="${m.name}" draggable="false">`:printerArt(lastBad)}</div>
+      <div class="hero-art ${swipeDir>0?'slide-l':swipeDir<0?'slide-r':''}">${PHOTO[id]?`<img class="ph-${id}" src="${PHOTO[id]}" alt="${m.name}" draggable="false">`:(m.tp?printerArt(lastBad):'')}</div>
       <div class="pager" role="group" aria-label="Andere printer">${machines.map(x=>`<button type="button" class="pdot ${x.id===id?'on':''} ${worstOf(x.id)[1]}" data-goto="${x.id}" aria-label="${x.name}" ${x.id===id?'aria-current="true"':''}></button>`).join('')}</div>
     </div>
-    <div class="updated"><span class="u">${p?`Laatste testprint ${today?'vandaag':fmt(p.d)} ${p.img||today?timeOf(p.d):''}`:'Nog geen testprint'}<small>${p?`${p.by} · ${resLabel[p.r][0]}`:''}</small></span><span class="metric"><b>${h.ok}/14</b><small>goedgekeurd, 14 werkdagen</small></span></div>
+    ${!m.tp?`<div class="updated"><span class="u">${esc(m.type||'Machine')}<small>Geen dagelijkse testprint \u00b7 service: ${esc((SERVICE[id]||{}).org||'nog onbekend')}</small></span><span class="metric"><b>${openI.length}</b><small>open storingen</small></span></div>`:`<div class="updated"><span class="u">${p?`Laatste testprint ${today?'vandaag':fmt(p.d)} ${p.img||today?timeOf(p.d):''}`:'Nog geen testprint'}<small>${p?`${p.by} · ${resLabel[p.r][0]}`:''}</small></span><span class="metric"><b>${h.ok}/14</b><small>goedgekeurd, 14 werkdagen</small></span></div>`}
     <div class="quick">
-      <button type="button" data-upload="${id}">${IC.cam}<span>Testprint</span></button>
+      ${m.tp?`<button type="button" data-upload="${id}">${IC.cam}<span>Testprint</span></button>`:''}
       <button type="button" data-report="${id}">${IC.alert}<span>Storing melden</span></button>
       <button type="button" data-go="storingen" data-machine="${sib.length?'model:'+esc(m.model):id}" data-focus-search>${IC.search}<span>Zoeken</span></button>
       <button type="button" data-scroll="sec-chat">${IC.chat}<span>Bericht</span></button>
@@ -547,12 +548,12 @@ function renderMachinePage(id){
       <button type="button" class="tile ${openI.length?'alert':''}" data-scroll="sec-open">${IC.alert}<b>Open storingen</b><small>${openI.length?`${openI.length} open · ${esc(openI[0].title)}`:'Geen, de machine draait'}</small></button>
       <button type="button" class="tile" data-scroll="sec-solved">${IC.wrench}<b>Oplossingen</b><small>${solved.length} opgeloste storingen${sib.length?` · ${sibSolved.length} op andere ${esc(modelPl(m.model))}`:''}</small></button>
       <button type="button" class="tile" data-scroll="sec-chat">${IC.chat}<b>Berichten</b><small>${(()=>{const c=msgs.filter(x=>x.m===id);const l=c[c.length-1];return l?`${c.length} \u00b7 ${esc(l.by)}: ${esc(l.t.slice(0,40))}${l.t.length>40?'\u2026':''}`:'Nog geen berichten'})()}</small></button>
-      <button type="button" class="tile" data-scroll="sec-prints">${IC.hist}<b>Alle testprints</b><small>${all.length} opgeslagen</small></button>
+      ${m.tp?`<button type="button" class="tile" data-scroll="sec-prints">${IC.hist}<b>Alle testprints</b><small>${all.length} opgeslagen</small></button>`:`<button type="button" class="tile" data-scroll="sec-open">${IC.wrench}<b>Servicepartij</b><small>${esc((SERVICE[id]||{}).org||'Nog onbekend')} \u00b7 ${esc((SERVICE[id]||{}).ch||'')}</small></button>`}
     </div>
     <div class="detail">
       <div class="col">
-        <div class="block" id="sec-last"><h3>Laatste testprint</h3>${p&&(p.r==='pending'||rerate===id)?'<p class="empty">Beoordeel de testprint hierboven.</p>':printPanel(m)}</div>
-        <div class="block"><h3>Testprints, laatste 14 werkdagen</h3>${h.html}</div>
+        ${m.tp?`<div class="block" id="sec-last"><h3>Laatste testprint</h3>${p&&(p.r==='pending'||rerate===id)?'<p class="empty">Beoordeel de testprint hierboven.</p>':printPanel(m)}</div>
+        <div class="block"><h3>Testprints, laatste 14 werkdagen</h3>${h.html}</div>`:`<div class="block"><h3>Over deze machine</h3><p class="empty">Voor deze machine wordt geen dagelijkse testprint gemaakt. Meld storingen en stel vragen via de berichten.</p></div>`}
       </div>
       <div class="col">
         <div class="block" id="sec-open"><h3>Open storingen</h3>${openI.length?openI.map(i=>issueHTML(i,false)).join(''):'<p class="empty">Geen open storingen. De machine draait.</p>'}</div>
@@ -563,7 +564,7 @@ function renderMachinePage(id){
       </div>
     </div>
     <div class="block" id="sec-chat"><h3>Berichten over deze printer</h3>${chatHTML(id)}</div>
-    <div class="block" id="sec-prints"><h3>Alle testprints (${all.length})</h3><div class="gallery">${all.map(x=>`<figure><div class="thumb">${x.img?`<img src="${esc(x.img)}" alt="Testprint ${fmt(x.d)}" loading="lazy">`:''}</div><figcaption><span>${fmt(x.d)}</span><span class="pill ${resLabel[x.r][1]}">${resLabel[x.r][0]}</span></figcaption></figure>`).join('')}</div></div>`;
+    ${m.tp?`<div class="block" id="sec-prints"><h3>Alle testprints (${all.length})</h3><div class="gallery">${all.map(x=>`<figure><div class="thumb">${x.img?`<img src="${esc(x.img)}" alt="Testprint ${fmt(x.d)}" loading="lazy">`:''}</div><figcaption><span>${fmt(x.d)}</span><span class="pill ${resLabel[x.r][1]}">${resLabel[x.r][0]}</span></figcaption></figure>`).join('')}</div></div>`:''}`;
 }
 
 function machineCard(m){
@@ -660,7 +661,7 @@ document.addEventListener('click',async e=>{
 });
 
 function renderHist(){
-  document.getElementById('histBody').innerHTML = machines.map(m=>{
+  document.getElementById('histBody').innerHTML = machines.filter(m=>m.tp).map(m=>{
     const h=histStrip(m.id);
     return `<tr><td>${m.name}</td><td>${h.html}</td><td class="num">${h.ok}/14</td></tr>`;
   }).join('');
@@ -669,7 +670,7 @@ function renderHist(){
 let current='overzicht';
 function renderDrawer(){
   document.getElementById('drawerList').innerHTML=machines.map(m=>{const w=worstOf(m.id), p=lastPrint(m.id), t=p&&sameDay(p.d,now);
-    return `<a class="ditem ${current===m.id?'active':''}" href="#${m.id}"><span class="dthumb" aria-hidden="true">${PHOTO[m.id]?`<img src="${PHOTO[m.id]}" alt="" loading="lazy">`:''}<span class="dot ${w[1]}"></span></span><span>${m.name}<small>${w[0]} · ${t?'testprint gedaan':'testprint ontbreekt'}</small></span></a>`}).join('');
+    return `<a class="ditem ${current===m.id?'active':''}" href="#${m.id}"><span class="dthumb" aria-hidden="true">${PHOTO[m.id]?`<img src="${PHOTO[m.id]}" alt="" loading="lazy">`:''}<span class="dot ${w[1]}"></span></span><span>${m.name}<small>${w[0]}${m.tp?` · ${t?'testprint gedaan':'testprint ontbreekt'}`:''}</small></span></a>`}).join('');
   document.querySelectorAll('.drawer [data-route]').forEach(a=>a.classList.toggle('active',a.dataset.route===current));
 }
 function renderAll(){renderMachines();renderIssues();renderHist();renderDrawer(); if(machines.some(m=>m.id===current)) renderMachinePage(current);}
@@ -891,7 +892,7 @@ async function loadAll(){
   const bad=[m,p,i,n,x].find(r=>r.error); if(bad) throw bad.error;
   const need=[...new Set(p.data.map(r=>r.photo_path).filter(Boolean))].filter(k=>!urlCache[k]);
   for(let k=0;k<need.length;k+=100){ const {data}=await sb.storage.from('testprints').createSignedUrls(need.slice(k,k+100),43200); (data||[]).forEach(d=>{ if(d.signedUrl&&d.path) urlCache[d.path]=d.signedUrl; }); }
-  machines=m.data.map(r=>({id:r.id,name:r.name,type:r.type,model:r.model||r.id}));
+  machines=m.data.map(r=>({id:r.id,name:r.name,type:r.type,model:r.model||r.id,tp:r.needs_testprint!==false}));
   SERVICE=Object.fromEntries(m.data.map(r=>[r.id,{org:r.service_org||'Servicepartij',ch:r.service_channel||'E-mail'}]));
   prints=p.data.map(r=>({id:r.id,m:r.machine_id,d:toD(r.created_at),by:r.by_name||'',r:r.result,img:r.photo_path?urlCache[r.photo_path]||null:null}));
   issues=i.data.map(r=>({id:r.id,m:r.machine_id,sev:r.severity,title:r.title,desc:r.description||'',st:r.status,d:toD(r.created_at),by:r.by_name||'',
