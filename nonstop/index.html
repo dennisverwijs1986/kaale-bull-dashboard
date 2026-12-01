@@ -240,6 +240,18 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .authcard label{display:grid;gap:4px;font-size:.85rem;font-weight:600;color:var(--muted)}
 .authcard input{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:11px 12px}
 .authcard .btn{min-height:44px}
+.authhint{margin:0;font-size:.82rem;color:var(--muted)}
+.pwh{font:700 1.15rem var(--f-display);margin:0;color:var(--fg)}
+.dfoot .row{display:flex;gap:8px;flex-wrap:wrap}
+.stafflist{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.staff{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.staff:last-child{border-bottom:0}
+.staff.off{opacity:.6}
+.staff .smain{display:flex;flex-direction:column;min-width:0}.staff .smain small{color:var(--muted);overflow-wrap:anywhere}
+.staff select{font:inherit;font-size:.85rem;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}
+.staff .sacts{grid-column:2 / -1;display:flex;gap:14px;flex-wrap:wrap}.staff .sacts .linkbtn{font-size:.82rem;padding:2px 0;min-height:32px}
+.staffres{border:2px solid var(--ok);margin-bottom:12px}.staffres p{margin:6px 0}.staffres code{font-size:1rem;background:var(--tile);padding:2px 6px;border-radius:4px}
+.selfull{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--fg)}
 .authmsg{margin:0;font-size:.9rem;color:var(--fg);min-height:1.2em}
 .dfoot{margin-top:auto;padding:14px 8px 0;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.85rem;color:var(--muted)}
 .zoomable{all:unset;display:block;width:100%;height:100%;cursor:zoom-in}
@@ -461,10 +473,19 @@ mark{background:var(--brand-soft);color:inherit;padding:0 2px;border-radius:2px;
     <p class="authsub">Alpha-versie voor Nonstop Printing</p>
     <p class="authmsg" id="authLoading">Even geduld, de app wordt geladen\u2026</p>
     <form id="authForm" autocomplete="on" hidden>
-      <label>E-mailadres<input id="aEmail" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required></label>
+      <label>Gebruikersnaam of e-mailadres<input id="aEmail" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
       <label>Wachtwoord<input id="aPass" name="password" type="password" autocomplete="current-password" minlength="8" required></label>
-      <div class="row"><button class="btn primary" type="submit" id="aLogin">Inloggen</button><button class="btn" type="button" id="aSignup">Account aanmaken</button></div>
+      <div class="row"><button class="btn primary" type="submit" id="aLogin">Inloggen</button></div>
+      <p class="authhint">Nog geen account of wachtwoord vergeten? Vraag het aan Dennis of Tim.</p>
       <p class="authmsg" id="aMsg" role="status"></p>
+    </form>
+    <form id="pwForm" hidden>
+      <h2 class="pwh">Wachtwoord wijzigen</h2><p class="authmsg" id="pwIntro"></p>
+      <input type="text" name="username" autocomplete="username" hidden>
+      <label>Nieuw wachtwoord<input id="pw1" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+      <label>Nog een keer<input id="pw2" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+      <div class="row"><button class="btn primary" type="submit">Opslaan</button><button class="btn" type="button" id="pwCancel">Annuleren</button></div>
+      <p class="authmsg" id="pwMsg" role="status"></p>
     </form>
     <div id="authWait" hidden><p class="authmsg" id="aWaitMsg"></p><button class="btn" type="button" id="aLogout1">Uitloggen</button></div>
   </div>
@@ -489,7 +510,8 @@ mark{background:var(--brand-soft);color:inherit;padding:0 2px;border-radius:2px;
   <a class="ditem" href="#overzicht" data-route="overzicht">Alle machines (overzicht)</a>
   <hr class="dline">
   <div id="drawerList"></div>
-  <div class="dfoot"><span id="whoami"></span><button class="btn" type="button" id="logoutBtn">Uitloggen</button></div>
+  <a class="ditem" href="#personeel" data-route="personeel" id="staffLink" hidden>Personeel (beheer)</a>
+  <div class="dfoot"><span id="whoami"></span><div class="row"><button class="btn" type="button" id="pwBtn">Wachtwoord wijzigen</button><button class="btn" type="button" id="logoutBtn">Uitloggen</button></div></div>
 </aside>
 <div class="wrap">
 
@@ -532,6 +554,7 @@ mark{background:var(--brand-soft);color:inherit;padding:0 2px;border-radius:2px;
 
   <section id="tab-berichten" hidden><div id="berichten"></div></section>
   <section id="tab-onderhoud" hidden><div id="onderhoud"></div></section>
+  <section id="tab-personeel" hidden><div id="personeel"></div></section>
 
   <section id="page-machine" hidden></section>
 
@@ -837,16 +860,16 @@ function renderDrawer(){
     return `<a class="ditem ${current===m.id?'active':''}" href="#${m.id}"><span class="dthumb" aria-hidden="true">${PHOTO[m.id]?`<img src="${PHOTO[m.id]}" alt="" loading="lazy">`:''}<span class="dot ${w[1]}"></span></span><span>${m.name}<small>${w[0]}${m.tp?` · ${t?'testprint gedaan':'testprint ontbreekt'}`:''}</small></span></a>`}).join('');
   document.querySelectorAll('.drawer [data-route]').forEach(a=>a.classList.toggle('active',a.dataset.route===current));
 }
-function renderAll(){renderMachines();renderIssues();renderHist();renderDrawer();renderBerichten();renderOnderhoud();renderBadges(); if(machines.some(m=>m.id===current)) renderMachinePage(current);}
+function renderAll(){renderMachines();renderIssues();renderHist();renderDrawer();renderBerichten();renderOnderhoud();renderBadges();if(current==='personeel')renderPersoneel(); if(machines.some(m=>m.id===current)) renderMachinePage(current);}
 function route(){
   const h=(location.hash||'').slice(1);
   const isChat = h.startsWith('chat-') && (machines.length? keyExists(h.slice(5)) : true);
   if(isChat && h!==current){ chanInfo=h.slice(5)===openInfoFor; openInfoFor=null; chanEdit=false; chanDel=false; }
-  current = machines.some(m=>m.id===h)||['storingen','berichten','onderhoud'].includes(h)||isChat ? h : 'overzicht';
+  current = machines.some(m=>m.id===h)||['storingen','berichten','onderhoud','personeel'].includes(h)||isChat ? h : 'overzicht';
   const isM = machines.some(m=>m.id===current);
   document.getElementById('page-machine').hidden=!isM;
   if(isM){ document.querySelectorAll('section[id^="tab-"]').forEach(s=>s.hidden=true); renderMachinePage(current); show('__none'); document.querySelector('#bottombar [data-go="overzicht"]').setAttribute('aria-current','page'); }
-  else { show(current==='overzicht'?'machines':isChat?'berichten':current); if(current==='berichten'||isChat) renderBerichten(); if(current==='onderhoud') renderOnderhoud(); }
+  else { show(current==='overzicht'?'machines':isChat?'berichten':current); if(current==='berichten'||isChat) renderBerichten(); if(current==='onderhoud') renderOnderhoud(); if(current==='personeel') renderPersoneel(); }
   renderDrawer(); closeMenu();
   if(isChat) requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight)); else if(h==='historie') document.getElementById('historie')?.scrollIntoView(); else window.scrollTo(0,0);
 }
@@ -1074,7 +1097,7 @@ function chanRow(k,label,sub,icon){
   return `<a class="chan ${u?'unread':''}" href="#chat-${esc(k)}">${icon}<span class="cmain"><b>${label}</b><small>${l?`${esc(l.by)}: ${l.t?esc(l.t.slice(0,60)):'Foto'}`:esc(sub)}</small></span><span class="cside">${l?`<time>${sameDay(l.d,now)?timeOf(l.d):fmt(l.d)}</time>`:''}${u?`<span class="ucnt">${u}</span>`:''}</span></a>`;
 }
 function chanInfoHTML(c){
-  const mem=membersOf(c), mine=canManage(c), others=memberList.filter(x=>!mem.includes(x.email));
+  const mem=membersOf(c), mine=canManage(c), others=memberList.filter(x=>!mem.includes(x.email)&&x.active);
   return `<div class="chinfo block">
     ${chanEdit&&mine?`<form class="chedit" data-chedit="${c.id}">
       <label class="lbl" for="ce-name">Naam</label><input id="ce-name" value="${esc(c.name)}" maxlength="40" required>
@@ -1326,7 +1349,7 @@ async function loadAll(){
     sb.from('maint_idle').select('*').order('day',{ascending:false}).limit(2000),
     sb.from('channels').select('*'),
     sb.from('channel_members').select('channel_id,email'),
-    sb.from('members').select('email,name,role').order('name')]);
+    sb.from('members').select('email,name,role,username,active,user_id').order('name')]);
   const bad=[m,p,i,n,x,mt,mc,rd,idl,ch,cm,mb].find(r=>r.error); if(bad) throw bad.error;
   const needC=[...new Set(x.data.map(r=>r.photo_path).filter(Boolean))].filter(k=>!urlCache['chat:'+k]);
   for(let k=0;k<needC.length;k+=100){ const {data}=await sb.storage.from('chat').createSignedUrls(needC.slice(k,k+100),43200); (data||[]).forEach(d=>{ if(d.signedUrl&&d.path) urlCache['chat:'+d.path]=d.signedUrl; }); }
@@ -1335,7 +1358,7 @@ async function loadAll(){
   idle=idl.data.map(r=>({id:r.id,m:r.machine_id,day:r.day,by:r.by_name||'',uid:r.created_by}));
   channels=ch.data.map(r=>({id:r.id,name:r.name,desc:r.description||'',private:r.private,sort:r.sort,uid:r.created_by,by:r.by_name||''}));
   chMembers=cm.data.map(r=>({c:r.channel_id,email:r.email}));
-  memberList=mb.data;
+  memberList=mb.data; const meRow=mb.data.find(r=>r.email===myEmail); if(meRow) myRole=meRow.role;
   reads=Object.fromEntries(rd.data.map(r=>[r.key,toD(r.last_read_at)]));
   if(!rd.data.length && !readsInit && m.data.length){ readsInit=true; const t=new Date().toISOString();
     const keys=m.data.map(r=>r.id).concat(ch.data.map(r=>'c-'+r.id)); await sb.from('channel_reads').upsert(keys.map(k=>({key:k,last_read_at:t})),{onConflict:'user_id,key'}); keys.forEach(k=>reads[k]=new Date(t)); }
@@ -1372,7 +1395,7 @@ async function save(q,okMsg){
   if(error){ console.error(error); toast('Opslaan lukte niet: '+error.message); return false; }
   await refresh(); if(okMsg) toast(okMsg); return true;
 }
-function liveRefresh(){ clearTimeout(refreshTimer); refreshTimer=setTimeout(()=>{ if(!escDlg.hidden||!lb.hidden||document.activeElement?.closest?.('#issueForm,.ibody,.mt-add,#chNew,.chedit,.chinvite')) return liveRefresh(); refresh(); },600); }
+function liveRefresh(){ clearTimeout(refreshTimer); refreshTimer=setTimeout(()=>{ if(!escDlg.hidden||!lb.hidden||document.activeElement?.closest?.('#issueForm,.ibody,.mt-add,#chNew,.chedit,.chinvite,#staffNew')) return liveRefresh(); refresh(); },600); }
 async function shrink(file){
   const bmp=await createImageBitmap(file); const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
   const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
@@ -1389,30 +1412,106 @@ function showAuth(mode,text){
 }
 document.getElementById('authForm').addEventListener('submit',async e=>{ e.preventDefault();
   aMsg.textContent='Bezig\u2026';
-  const {error}=await sb.auth.signInWithPassword({email:aEmail.value.trim(),password:aPass.value});
-  if(!error){ try{ localStorage.setItem('printerlog-email',aEmail.value.trim()); }catch(_){} }
-  aMsg.textContent=error?(error.message.includes('Email not confirmed')?'Bevestig eerst je e-mailadres via de link in je mail.':'Inloggen lukte niet. Controleer je e-mailadres en wachtwoord.'):''; });
-document.getElementById('aSignup').addEventListener('click',async()=>{
-  if(!aEmail.value.trim()||aPass.value.length<8){ aMsg.textContent='Vul je e-mailadres en een wachtwoord van minstens 8 tekens in.'; return; }
-  aMsg.textContent='Bezig\u2026';
-  const {data,error}=await sb.auth.signUp({email:aEmail.value.trim(),password:aPass.value,options:{emailRedirectTo:location.origin+location.pathname}});
-  aMsg.textContent=error?'Account aanmaken lukte niet: '+error.message:(data.session?'':'Account aangemaakt. Klik op de link in de mail die je krijgt en log daarna hier in.'); });
+  const who=aEmail.value.trim(); let email=who;
+  if(!who.includes('@')){ const {data,error:e1}=await sb.rpc('login_email',{p_username:who});
+    if(e1||!data){ aMsg.textContent=e1?'Inloggen lukte niet, probeer het zo nog eens.':'Onbekende gebruikersnaam. Controleer de spelling of vraag Dennis of Tim.'; return; } email=data; }
+  const {error}=await sb.auth.signInWithPassword({email,password:aPass.value});
+  if(!error){ try{ localStorage.setItem('printerlog-email',who); }catch(_){} }
+  aMsg.textContent=error?(error.message.toLowerCase().includes('banned')?'Dit account is geblokkeerd. Vraag Dennis of Tim.':'Inloggen lukte niet. Controleer je gebruikersnaam en wachtwoord.'):''; });
 async function logout(){ try{ live&&sb.removeChannel(live); }catch(_){} live=null; await sb.auth.signOut(); location.hash=''; }
 document.getElementById('logoutBtn').addEventListener('click',logout);
 document.getElementById('aLogout1').addEventListener('click',logout);
 async function enter(session){
   myId=session.user.id;
   const email=(session.user.email||'').toLowerCase(); myEmail=email;
-  const {data:me}=await sb.from('members').select('name,role').eq('email',email).maybeSingle();
+  const {data:me}=await sb.from('members').select('name,role,active').eq('email',email).maybeSingle();
+  if(me&&!me.active){ showAuth('wait','Je account is geblokkeerd. Vraag Dennis of Tim als dit niet klopt.'); return; }
   if(!me){ showAuth('wait',`Je bent ingelogd als ${email}, maar je staat nog niet op de lijst van testers. Vraag Dennis om je toe te voegen en log daarna opnieuw in.`); return; }
   myName=me.name; myRole=me.role; document.getElementById('whoami').textContent=`Ingelogd als ${me.name}`;
+  document.getElementById('staffLink').hidden=myRole!=='beheer';
+  if(session.user.user_metadata&&session.user.user_metadata.must_change_password){ showPw(true); return; }
   authEl.hidden=true;
   await refresh(); fillSelects(); route();
   if(!live) live=sb.channel('printerlog').on('postgres_changes',{event:'*',schema:'public'},liveRefresh).subscribe();
 }
+// ---------- wachtwoord wijzigen ----------
+let pwForced=false;
+function showPw(forced){
+  pwForced=forced; authEl.hidden=false; document.getElementById('authLoading').hidden=true;
+  document.getElementById('authForm').hidden=true; document.getElementById('authWait').hidden=true; document.getElementById('pwForm').hidden=false;
+  document.getElementById('pwIntro').textContent=forced?'Je bent ingelogd met een tijdelijk wachtwoord. Kies nu je eigen wachtwoord van minstens 8 tekens.':'Kies een nieuw wachtwoord van minstens 8 tekens.';
+  document.getElementById('pwCancel').hidden=forced; document.getElementById('pwMsg').textContent='';
+  document.getElementById('pw1').value=''; document.getElementById('pw2').value=''; document.getElementById('pw1').focus();
+}
+function hidePw(){ document.getElementById('pwForm').hidden=true; authEl.hidden=true; }
+document.getElementById('pwBtn').addEventListener('click',()=>{ closeMenu(); showPw(false); });
+document.getElementById('pwCancel').addEventListener('click',hidePw);
+document.getElementById('pwForm').addEventListener('submit',async e=>{ e.preventDefault();
+  const a=document.getElementById('pw1').value, b=document.getElementById('pw2').value, msg=document.getElementById('pwMsg');
+  if(a.length<8){ msg.textContent='Minstens 8 tekens.'; return; }
+  if(a!==b){ msg.textContent='De twee wachtwoorden zijn niet hetzelfde.'; return; }
+  msg.textContent='Bezig…';
+  const {error}=await sb.auth.updateUser({password:a,data:{must_change_password:false}});
+  if(error){ msg.textContent='Wijzigen lukte niet: '+(error.message.includes('different')?'kies een ander wachtwoord dan het huidige.':error.message); return; }
+  const wasForced=pwForced; hidePw(); toast('Wachtwoord gewijzigd');
+  if(wasForced){ const {data}=await sb.auth.getSession(); if(data.session){ myId=null; enter(data.session); } }
+});
+
+// ---------- personeel (backoffice, alleen beheer) ----------
+let staffForm=false, staffResult=null, staffBusy=false;
+const tempPw = () => { const c='abcdefghjkmnpqrstuvwxyz23456789'; const r=crypto.getRandomValues(new Uint32Array(10)); return [...r].map(x=>c[x%c.length]).join('').replace(/^(.{5})/,'$1-'); };
+const userSlug = n => slugify(n).replace(/-/g,'.').slice(0,30);
+async function staffCall(body){
+  staffBusy=true;
+  try{
+    const {data,error}=await sb.functions.invoke('personeel',{body});
+    if(error){ let m=error.message; try{ const j=await error.context.json(); if(j&&j.error) m=j.error; }catch(_){ } throw new Error(m); }
+    if(data&&data.error) throw new Error(data.error);
+    return data;
+  } finally { staffBusy=false; }
+}
+function renderPersoneel(){
+  const el=document.getElementById('personeel'); if(!el) return;
+  if(myRole!=='beheer'){ el.innerHTML='<p class="empty">Alleen beheerders kunnen personeel beheren.</p>'; return; }
+  const list=memberList.slice().sort((a,b)=>(b.active-a.active)||a.name.localeCompare(b.name));
+  el.innerHTML=`<div class="toolbar"><h2>Personeel</h2><button type="button" class="btn" data-staffnew aria-expanded="${staffForm}">+ Medewerker</button></div>
+    <p class="mthelp">Medewerkers loggen in met hun gebruikersnaam en wachtwoord; een e-mailadres is niet nodig. Bij een nieuw account of een reset geef je een tijdelijk wachtwoord, en bij de eerste keer inloggen kiest de medewerker zelf een nieuw.</p>
+    ${staffResult?`<div class="block staffres" role="status"><b>${esc(staffResult.title)}</b><p>Gebruikersnaam: <code>${esc(staffResult.user)}</code><br>Tijdelijk wachtwoord: <code id="srPw">${esc(staffResult.pw)}</code></p><p class="mtmeta">Geef dit persoonlijk door. Het wachtwoord wordt hierna niet meer getoond.</p><div class="row"><button type="button" class="btn" data-copypw>Kopiëren</button><button type="button" class="linkbtn" data-staffok>Klaar</button></div></div>`:''}
+    ${staffForm?`<form class="block chnew" id="staffNew">
+      <label class="lbl" for="sn-name">Naam</label><input id="sn-name" maxlength="60" required autocomplete="off" placeholder="bijv. Jan de Vries">
+      <label class="lbl" for="sn-user">Gebruikersnaam (om mee in te loggen)</label><input id="sn-user" maxlength="30" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="bijv. jan">
+      <label class="lbl" for="sn-role">Rol</label><select id="sn-role" class="selfull"><option value="operator">Operator</option><option value="beheer">Beheer</option></select>
+      <label class="lbl" for="sn-pw">Tijdelijk wachtwoord</label><input id="sn-pw" minlength="8" maxlength="72" required value="${tempPw()}" autocomplete="off" spellcheck="false">
+      <div class="row"><button class="btn primary" type="submit">Account aanmaken</button><button class="btn" type="button" data-staffnew>Annuleren</button></div></form>`:''}
+    <div class="stafflist">${list.map(x=>{ const self=x.email===myEmail;
+      return `<div class="staff ${x.active?'':'off'}"><span class="av" style="--h:${hue(x.name)}" aria-hidden="true">${esc(initials(x.name))}</span>
+        <div class="smain"><b>${esc(x.name)}${self?' <small>(jij)</small>':''}</b><small>${x.username?esc(x.username):esc(x.email)}${!x.user_id?' · nog geen account':''}${!x.active?' · geblokkeerd':''}</small></div>
+        <select data-staffrole="${esc(x.email)}" aria-label="Rol van ${esc(x.name)}" ${self?'disabled':''}><option value="operator" ${x.role==='operator'?'selected':''}>Operator</option><option value="beheer" ${x.role==='beheer'?'selected':''}>Beheer</option></select>
+        <div class="sacts">${x.user_id?`<button type="button" class="linkbtn" data-staffreset="${esc(x.email)}">Wachtwoord resetten</button>${self?'':`<button type="button" class="linkbtn ${x.active?'danger-ink':''}" data-staffblock="${esc(x.email)}" data-on="${x.active?1:0}">${x.active?'Blokkeren':'Deblokkeren'}</button>`}`:(self?'':`<button type="button" class="linkbtn danger-ink" data-staffdel="${esc(x.email)}">Verwijderen</button>`)}</div></div>`;}).join('')}</div>`;
+}
+document.addEventListener('input',e=>{ if(e.target.id==='sn-name'){ const u=document.getElementById('sn-user'); if(!u.dataset.touched) u.value=userSlug(e.target.value.split(' ')[0]||''); } if(e.target.id==='sn-user') e.target.dataset.touched='1'; });
+document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-staffnew]')){ staffForm=!staffForm; renderPersoneel(); if(staffForm) document.getElementById('sn-name')?.focus(); return; }
+  if(e.target.closest('[data-staffok]')){ staffResult=null; renderPersoneel(); return; }
+  if(e.target.closest('[data-copypw]')){ const t=document.getElementById('srPw').textContent; try{ await navigator.clipboard.writeText(t); toast('Gekopieerd'); }catch(_){ const r=document.createRange(); r.selectNodeContents(document.getElementById('srPw')); getSelection().removeAllRanges(); getSelection().addRange(r); } return; }
+  const rs=e.target.closest('[data-staffreset]'); if(rs&&!staffBusy){ const x=memberList.find(m=>m.email===rs.dataset.staffreset); const pw=tempPw(); rs.disabled=true;
+    try{ await staffCall({action:'reset',email:x.email,password:pw}); staffResult={title:`Nieuw tijdelijk wachtwoord voor ${x.name}`,user:x.username||x.email,pw}; renderPersoneel(); }
+    catch(err){ toast(err.message); rs.disabled=false; } return; }
+  const bl=e.target.closest('[data-staffblock]'); if(bl&&!staffBusy){ const block=bl.dataset.on==='1'; bl.disabled=true;
+    try{ await staffCall({action:block?'block':'unblock',email:bl.dataset.staffblock}); await refresh(); toast(block?'Geblokkeerd: kan niet meer inloggen':'Weer toegang'); }
+    catch(err){ toast(err.message); bl.disabled=false; } return; }
+  const dl=e.target.closest('[data-staffdel]'); if(dl){ await save(sb.from('members').delete().eq('email',dl.dataset.staffdel),'Verwijderd'); return; }
+});
+document.addEventListener('change',async e=>{ const r=e.target.closest('[data-staffrole]'); if(r){ await save(sb.from('members').update({role:r.value}).eq('email',r.dataset.staffrole),'Rol aangepast'); } });
+document.addEventListener('submit',async e=>{ if(e.target.id!=='staffNew') return; e.preventDefault(); if(staffBusy) return;
+  const name=document.getElementById('sn-name').value.trim(), user=document.getElementById('sn-user').value.trim().toLowerCase(), pw=document.getElementById('sn-pw').value, role=document.getElementById('sn-role').value;
+  const btn=e.target.querySelector('button[type=submit]'); btn.disabled=true;
+  try{ await staffCall({action:'create',name,username:user,role,password:pw}); staffForm=false; staffResult={title:`Account voor ${name} aangemaakt`,user,pw}; await refresh(); renderPersoneel(); }
+  catch(err){ toast(err.message); btn.disabled=false; } });
+
 // ---------- automatisch bijwerken ----------
 // Bij elke update: verhoog APP_VERSION hier én in version.json (zelfde waarde).
-const APP_VERSION='2026-12-02-1';
+const APP_VERSION='2026-12-02-2';
 let uploading=false;
 const busy=()=>uploading||!escDlg.hidden||!document.getElementById('issueForm').hidden
   ||[...document.querySelectorAll('textarea,input:not([type=file]):not([type=search])')].some(el=>el.value&&el.closest('.composer,#issueForm,.ibody'));
