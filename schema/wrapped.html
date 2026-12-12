@@ -274,7 +274,14 @@ html.snap .dia{scroll-snap-align:start;scroll-snap-stop:always;}
 .duel.dicht,.duelna.dicht{display:none;}
 
 .typekaart{position:relative;}
-.kras{position:absolute;inset:0;z-index:3;touch-action:none;cursor:grab;transition:opacity .6s;}
+.kraszone{position:relative;align-self:center;padding:10px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;width:230px;max-width:80%;}
+.kraszone .ic{font-size:3.4rem;}
+.kraszone .naam{font-size:1.9rem;}
+.kras{position:absolute;inset:0;width:100%;height:100%;z-index:3;touch-action:none;cursor:crosshair;transition:opacity .6s;border-radius:6px;}
+.nakras{display:flex;flex-direction:column;gap:10px;align-items:center;opacity:.12;filter:blur(3px);transition:opacity .8s .2s,filter .8s .2s;}
+.typekaart.open .nakras{opacity:1;filter:none;}
+.krasstof{position:fixed;width:5px;height:5px;background:var(--goud);pointer-events:none;z-index:30;animation:stof .6s ease-out forwards;}
+@keyframes stof{to{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(200deg)}}
 .kras.weg{opacity:0;pointer-events:none;}
 
 .schijf{cursor:pointer;-webkit-tap-highlight-color:transparent;}
@@ -678,11 +685,15 @@ function bouwDias(d){
     <span class="label goud in">Jouw dartstype</span>
     <div class="kop in d1">Alles bij elkaar<br>ben jij…</div>
     <div class="typekaart in" id="typekaart">
-      <canvas class="kras" id="kras" aria-label="Kras met je vinger om je dartstype te zien"></canvas>
-      <div class="ic">${ty.ic}</div>
-      <div class="naam">${ty.naam}</div>
-      <p class="sub">${ty.txt}</p>
-      ${ty.extra.length ? `<div class="eig">${[ty.eig,...ty.extra].map(e=>`<span>${esc(e)}</span>`).join('')}</div>` : ''}
+      <div class="kraszone" id="kraszone">
+        <div class="ic">${ty.ic}</div>
+        <div class="naam">${ty.naam}</div>
+        <canvas class="kras" id="kras" aria-label="Kras met je vinger om je dartstype te zien"></canvas>
+      </div>
+      <div class="nakras">
+        <p class="sub">${ty.txt}</p>
+        ${ty.extra.length ? `<div class="eig">${[ty.eig,...ty.extra].map(e=>`<span>${esc(e)}</span>`).join('')}</div>` : ''}
+      </div>
     </div>
   </div>`);
 
@@ -834,7 +845,7 @@ function koppelInteractie(d){
 function maakKras(){
   const c = $('#kras'); if (!c || c.dataset.klaar) return;
   c.dataset.klaar = 1;
-  const kaart = $('#typekaart'), w = kaart.offsetWidth, h = kaart.offsetHeight, dpr = devicePixelRatio || 1;
+  const kaart = $('#kraszone'), w = kaart.offsetWidth, h = kaart.offsetHeight, dpr = devicePixelRatio || 1;
   c.width = w*dpr; c.height = h*dpr;
   const x = c.getContext('2d'); x.scale(dpr,dpr);
   const gr = x.createLinearGradient(0,0,w,h);
@@ -844,26 +855,34 @@ function maakKras(){
   const logo = new Image(); logo.src = 'icons/logo-wit.png';
   const tekst = () => {
     x.fillStyle = 'rgba(70,45,0,.85)'; x.textAlign = 'center';
-    x.font = `700 ${Math.round(w/10)}px Oswald, Impact, sans-serif`; x.fillText('KRAS HIER', w/2, h/2 + w/28);
-    x.font = `500 ${Math.round(w/24)}px Inter, sans-serif`; x.fillText('met je vinger ✨', w/2, h/2 + w/28 + w/11);
+    x.font = `700 ${Math.round(h/4.2)}px Oswald, Impact, sans-serif`; x.fillText('KRAS HIER', w/2, h/2 + h/14);
+    x.font = `500 ${Math.round(h/11)}px Inter, sans-serif`; x.fillText('met je vinger ✨', w/2, h/2 + h/14 + h/6);
   };
-  logo.onload = () => { x.globalAlpha = .25; const s = Math.min(w,h)*.55; x.drawImage(logo, w/2-s/2, h/2-s/2-s*.15, s, s); x.globalAlpha = 1; tekst(); };
+  logo.onload = () => { x.save(); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = .22; const s = h*.95; x.drawImage(logo, w/2-s/2, h/2-s/2, s, s); x.restore(); };
   tekst();
   x.globalCompositeOperation = 'destination-out';
   let aan = false, vorige = null, teller = 0;
-  const pos = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const kras = p => {
-    x.lineWidth = 46; x.lineCap = 'round'; x.lineJoin = 'round';
+  // positie precies onder de vinger, ook als het canvas geschaald wordt weergegeven
+  const pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * w / r.width, (e.clientY - r.top) * h / r.height]; };
+  const stof = e => {
+    for (let i=0;i<3;i++){ const el = document.createElement('i'); el.className = 'krasstof';
+      el.style.left = e.clientX+'px'; el.style.top = e.clientY+'px';
+      el.style.setProperty('--dx', (Math.random()*50-25)+'px'); el.style.setProperty('--dy', (Math.random()*40+10)+'px');
+      document.body.appendChild(el); setTimeout(()=>el.remove(), 650); }
+  };
+  const kras = (p, e) => {
+    x.lineWidth = 24; x.lineCap = 'round'; x.lineJoin = 'round';
     x.beginPath(); x.moveTo(...(vorige||p)); x.lineTo(...p); x.stroke(); vorige = p;
-    if (++teller % 8 === 0) controleer();
+    if (e && ++teller % 2 === 0) stof(e);
+    if (teller % 10 === 0) controleer();
   };
   const controleer = () => {
     const data = x.getImageData(0,0,c.width,c.height).data; let leeg = 0, n = 0;
     for (let i=3;i<data.length;i+=4*40){ n++; if (data[i] < 20) leeg++; }
-    if (leeg/n > .5){ c.classList.add('weg'); if (navigator.vibrate) navigator.vibrate([20,40,20]); }
+    if (leeg/n > .55 && !c.classList.contains('weg')){ c.classList.add('weg'); $('#typekaart').classList.add('open'); if (navigator.vibrate) navigator.vibrate([20,40,20]); }
   };
-  c.addEventListener('pointerdown', e => { aan = true; vorige = null; c.setPointerCapture(e.pointerId); kras(pos(e)); });
-  c.addEventListener('pointermove', e => { if (aan) kras(pos(e)); });
+  c.addEventListener('pointerdown', e => { aan = true; vorige = null; c.setPointerCapture(e.pointerId); kras(pos(e), e); });
+  c.addEventListener('pointermove', e => { if (aan) kras(pos(e), e); });
   ['pointerup','pointercancel'].forEach(t => c.addEventListener(t, () => { aan = false; vorige = null; controleer(); }));
 }
 
