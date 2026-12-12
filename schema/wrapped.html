@@ -179,6 +179,47 @@ html.snap .dia{scroll-snap-align:start;scroll-snap-stop:always;}
 .eind .regels div b{font-family:var(--kop);font-size:1.35rem;}
 .eind .voet{margin-top:14px;font-family:var(--kop);letter-spacing:.14em;text-transform:uppercase;font-size:.7rem;color:var(--muted);}
 
+/* grafieken */
+.grafiek{width:100%;height:auto;overflow:visible;}
+.grafiek .as{stroke:rgba(255,255,255,.1);stroke-width:1;}
+.grafiek .lijnpad{fill:none;stroke:var(--goud);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:var(--len,2000);stroke-dashoffset:var(--len,2000);}
+.grafiek .vlak{fill:color-mix(in srgb,var(--accent) 22%,transparent);opacity:0;}
+.grafiek .stip{fill:var(--bg);stroke:var(--goud);stroke-width:2.5;opacity:0;}
+.grafiek .stip.top{fill:var(--goud);}
+.grafiek text{fill:var(--muted);font-size:11px;font-family:Inter,sans-serif;}
+.grafiek text.top{fill:#fff;font-family:var(--kop);font-size:15px;font-weight:700;letter-spacing:.04em;}
+.dia.actief .grafiek .lijnpad{animation:teken 2.2s cubic-bezier(.5,0,.2,1) .4s forwards;}
+.dia.actief .grafiek .vlak{animation:verschijn .8s 2.2s forwards;}
+.dia.actief .grafiek .stip{animation:verschijn .3s forwards;}
+@keyframes teken{to{stroke-dashoffset:0}}
+@keyframes verschijn{to{opacity:1}}
+
+.vgl{display:flex;flex-direction:column;gap:14px;}
+.vgl .rij .r{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--kop);text-transform:uppercase;letter-spacing:.05em;font-size:.95rem;margin-bottom:5px;}
+.vgl .rij .r b{font-size:1.25rem;color:var(--goud);}
+.vgl .rij .r span small{color:var(--muted);font-family:Inter,sans-serif;text-transform:none;letter-spacing:0;font-size:.78rem;margin-left:6px;}
+.vgl .spoor{position:relative;height:14px;background:rgba(255,255,255,.08);}
+.vgl .spoor i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--accent),var(--goud));transition:width 1.4s cubic-bezier(.2,.9,.3,1);}
+.vgl .spoor em{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff;left:50%;opacity:.5;}
+
+.reeks{display:flex;flex-wrap:wrap;gap:6px;}
+.reeks span{width:26px;height:26px;background:var(--groen);clip-path:polygon(0 0,100% 0,calc(100% - 5px) 100%,0 100%);opacity:0;transform:scale(.3);}
+.dia.actief .reeks span{animation:pop .35s cubic-bezier(.2,1.4,.4,1) forwards;}
+
+.typekaart{align-self:stretch;background:linear-gradient(160deg,var(--paneel),#0a1122);border:1px solid var(--rand);border-top:5px solid var(--goud);padding:22px 18px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;}
+.typekaart .ic{font-size:4.5rem;line-height:1;}
+.typekaart .naam{font-family:var(--kop);font-weight:700;text-transform:uppercase;font-size:2.4rem;line-height:1;color:var(--goud);}
+.typekaart .eig{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;}
+.typekaart .eig span{font-family:var(--kop);text-transform:uppercase;letter-spacing:.08em;font-size:.75rem;padding:5px 10px;background:rgba(255,255,255,.08);}
+.fx-type.actief .typekaart.in{animation:inType 1.2s cubic-bezier(.2,.9,.3,1.1) .2s both;}
+@keyframes inType{0%{opacity:0;transform:rotateY(90deg) scale(.6)}60%{opacity:1;transform:rotateY(-12deg) scale(1.03)}100%{opacity:1;transform:none}}
+.fx-type{perspective:900px;}
+.fx-lijn.actief .in{animation-name:inOp;}
+.fx-reis.actief .in{animation-name:inRechts;}
+.fx-vgl.actief .rij.in{animation-name:inWipe;animation-duration:.8s;animation-timing-function:cubic-bezier(.7,0,.2,1);}
+.fx-reeks.actief .groot.in{animation-name:inZoom;}
+
 /* kiezen / wachten */
 .scherm{position:relative;z-index:6;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:30px 22px;max-width:480px;margin:0 auto;}
 .zoek{width:100%;padding:14px;background:var(--paneel);border:1px solid var(--rand);color:#fff;font-size:1rem;outline:none;}
@@ -226,6 +267,13 @@ async function haalWrapped(naam){
   if (!r.ok) throw new Error('Ophalen mislukt');
   return r.json();
 }
+async function haalExtra(naam){
+  try{
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/wrapped_extra`, { method:'POST', headers:HDR,
+      body: JSON.stringify({ p_speler:naam, p_seizoen:EDITIE.seizoen, p_tot:EDITIE.tot }) });
+    return r.ok ? await r.json() : null;
+  }catch(e){ return null; }
+}
 async function haalSpelers(){
   const r = await fetch(`${SB_URL}/rest/v1/spelers?select=naam,divisie&order=naam.asc`, { headers:HDR });
   const rij = r.ok ? await r.json() : [];
@@ -244,7 +292,8 @@ async function haalSpelers(){
 async function laadVoor(naam){
   $('#app').innerHTML = `<div class="scherm"><p class="sub">Je seizoen wordt opgewarmd… 🎯</p></div>`;
   try{
-    const d = await haalWrapped(naam);
+    const [d, x] = await Promise.all([haalWrapped(naam), haalExtra(naam)]);
+    if (d) d.x = x || {};
     if (!d) return kiesScherm(`Voor <b>${esc(naam)}</b> zijn nog geen legs gevonden. Kies je naam:`);
     opslaan('kb_schema_ik', naam);
     toonVerhaal(d);
@@ -294,8 +343,54 @@ function dartbord(){
 const strook = (w, b, s, kl='') => `<div class="strook ${kl}"><div class="w">${w}</div><div class="t"><b>${b}</b><span>${s}</span></div></div>`;
 const teller = (n, dec=0) => `<span class="tel" data-n="${n}" data-dec="${dec}">0</span>`;
 
+// lijngrafiek; omlaag=true keert de y-as om (positie 1 bovenaan)
+function grafiek(punten, opts={}){
+  const W=340, H=190, L=30, R=14, T=26, B=26;
+  const ys = punten.map(p=>p.y);
+  let lo = opts.lo ?? Math.min(...ys), hi = opts.hi ?? Math.max(...ys);
+  if (hi === lo){ hi += 1; lo -= 1; }
+  const X = i => L + (punten.length===1 ? (W-L-R)/2 : i*(W-L-R)/(punten.length-1));
+  const Y = y => opts.omlaag ? T + (y-lo)/(hi-lo)*(H-T-B) : H-B - (y-lo)/(hi-lo)*(H-T-B);
+  const pts = punten.map((p,i)=>[X(i),Y(p.y)]);
+  const d = pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const vlak = opts.omlaag ? '' : `<path class="vlak" d="${d} L${pts[pts.length-1][0].toFixed(1)} ${H-B} L${pts[0][0].toFixed(1)} ${H-B} Z"/>`;
+  const assen = (opts.lijnen||[]).map(y=>`<line class="as" x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${opts.fmtAs?opts.fmtAs(y):y}</text>`).join('');
+  const n = punten.length;
+  const stippen = pts.map((p,i)=>`<circle class="stip${punten[i].top?' top':''}" cx="${p[0]}" cy="${p[1]}" r="${punten[i].top?6:4}" style="animation-delay:${(0.4+2.2*(n>1?i/(n-1):1)).toFixed(2)}s"/>`).join('');
+  const labels = punten.map((p,i)=>p.label?`<text class="top" x="${Math.min(W-R-4,Math.max(L+4,pts[i][0]))}" y="${pts[i][1]-12}" text-anchor="middle">${p.label}</text>`:'').join('');
+  const xl = `<text x="${pts[0][0]}" y="${H-6}" text-anchor="start">${opts.van||''}</text><text x="${pts[n-1][0]}" y="${H-6}" text-anchor="end">${opts.tot||''}</text>`;
+  return `<svg class="grafiek" viewBox="0 0 ${W} ${H}">${assen}${vlak}<path class="lijnpad" d="${d}"/>${stippen}${labels}${xl}</svg>`;
+}
+const kortDatum = iso => { const [y,m,dd]=iso.split('-').map(Number); return `${dd} ${MAAND[m-1].slice(0,3)}`; };
+const procent = pr => Math.round(pr*100);
+
+// dartstype op basis van de cijfers
+function dartstype(d){
+  const x = d.x || {}, v = x.vgl || {}, lijn = x.lijn || [];
+  const kand = [];
+  if (v.pr_co != null) kand.push({ s:v.pr_co, ic:'🎯', naam:'De Finisher', eig:'Ijskoud op de dubbel', txt:'Als het erop aankomt, staat jouw pijl in de dubbel. Tegenstanders weten: laat hem niet op een finish staan.' });
+  if (v.pr_ton != null) kand.push({ s:v.pr_ton, ic:'💥', naam:'De Scorer', eig:'Gooit de tons', txt:'Jij laat het scorebord ratelen. Bij jou is 100+ geen uitzondering, maar gewoon een beurt.' });
+  if (v.pr_snel != null) kand.push({ s:v.pr_snel, ic:'🚄', naam:'De Sneltrein', eig:'Snel klaar', txt:'Jij hebt weinig pijlen nodig voor een leg. Even koffie halen? Dan is jouw leg al voorbij.' });
+  const rw = x.reeks_wedstrijden?.n || 0;
+  if (rw >= 3) kand.push({ s:Math.min(.95,.45+rw*.08), ic:'🔥', naam:'De Stoomwals', eig:`${rw} op rij`, txt:'Eenmaal op stoom ben je niet te stoppen. Jij wint in series.' });
+  if (lijn.length >= 6){
+    const k = Math.max(2, Math.floor(lijn.length/3));
+    const gem = a => a.reduce((t,p)=>t+Number(p.gem),0)/a.length;
+    const diff = gem(lijn.slice(-k)) - gem(lijn.slice(0,k));
+    if (diff > 1.5) kand.push({ s:Math.min(.95,.5+diff/15), ic:'📈', naam:'De Stijger', eig:'Steeds beter', txt:'Jouw lijn gaat omhoog. Na de kerst ben je gevaarlijker dan in september.' });
+    const m = gem(lijn), sd = Math.sqrt(lijn.reduce((t,p)=>t+(Number(p.gem)-m)**2,0)/lijn.length);
+    if (sd < 3.5) kand.push({ s:.8-sd/10, ic:'🧱', naam:'De Muur', eig:'Altijd stabiel', txt:'Goede avond, slechte avond: bij jou maakt het weinig uit. Je bent elke week dezelfde tegenstander.' });
+  }
+  if ((d.marathon?.darts||0) >= 45) kand.push({ s:.35+Math.min(.3,(d.marathon.darts-45)/60), ic:'🏃', naam:'De Marathonloper', eig:'Geeft nooit op', txt:'Jij gooit door tot de laatste dubbel valt. Een leg is pas klaar als hij klaar is.' });
+  kand.sort((a,b)=>b.s-a.s);
+  const top = kand[0] && kand[0].s >= .55 ? kand[0] : { ic:'🃏', naam:'De Allrounder', eig:'Van alles wat', txt:'Geen uitschieters, geen zwaktes: jij kunt het allemaal een beetje. Precies wat een tegenstander niet wil.' };
+  const extra = kand.filter(k=>k!==top && k.s >= .45).slice(0,2).map(k=>k.eig);
+  return { ...top, extra };
+}
+
 function bouwDias(d){
   const v = voornaam(d.speler);
+  const x = d.x || {};
   const dias = [];
   const winPct = d.wedstrijden ? Math.round(d.gewonnen*100/d.wedstrijden) : 0;
   const divKort = d.divisie === 'Eredivisie' ? 'Eredivisie' : 'Eerste Divisie';
@@ -336,6 +431,43 @@ function bouwDias(d){
     ${d.gem_rang ? `<div class="in d2">${strook(`#${d.gem_rang}`, `van ${d.div_n} in de ${esc(divKort)}`, 'Plek op gemiddelde', d.gem_rang<=3?'goud':'')}</div>` : ''}
     <p class="sub in d3">${vgl}</p>
   </div>`);
+
+  // 3b Seizoen in één lijn
+  if ((x.lijn||[]).length >= 3){
+    const lijn = x.lijn, ba = x.beste_avond;
+    const ys = lijn.map(p=>Number(p.gem)), lo = Math.floor(Math.min(...ys)/5)*5, hi = Math.ceil(Math.max(...ys)/5)*5;
+    const pts = lijn.map(p=>({ y:Number(p.gem), top: ba && p.datum===ba.datum, label: ba && p.datum===ba.datum ? fmtGem(p.gem) : '' }));
+    const lijnen = []; for (let y=lo; y<=hi; y+=5) lijnen.push(y);
+    dias.push(`<div class="dia fx-lijn">
+      <span class="label in">Je seizoen in één lijn</span>
+      <div class="kop in d1">${lijn.length} avonden,<br><em>${lijn.length}</em> verhalen</div>
+      <div class="in d2">${grafiek(pts, { lo, hi, lijnen, van:kortDatum(lijn[0].datum), tot:kortDatum(lijn[lijn.length-1].datum) })}</div>
+      ${ba ? `<div class="in d3">${strook(fmtGem(ba.gem), 'Je beste avond', `${datumTxt(ba.datum)}: toen zat alles mee`, 'goud')}</div>` : ''}
+    </div>`);
+  }
+
+  // 3c Jij vs. de club
+  const vg = x.vgl;
+  if (vg && vg.pr_gem != null){
+    const rij = (titel, pr, mijn, club, beter) => pr == null ? '' : `<div class="rij in">
+      <div class="r"><span>${titel}<small>jij ${mijn} · club ${club}</small></span><b>${procent(pr)}%</b></div>
+      <div class="spoor"><i data-w="${Math.max(3,procent(pr))}"></i><em></em></div></div>`;
+    const rijen = [
+      ['Average', vg.pr_gem, fmtGem(d.gem), '–'],
+      ['Checkout %', vg.pr_co, vg.co!=null?fmtGem(vg.co)+'%':'–', vg.co_club!=null?fmtGem(vg.co_club)+'%':'–'],
+      ['100+ per wedstrijd', vg.pr_ton, vg.tpw!=null?fmtGem(vg.tpw):'–', vg.tpw_club!=null?fmtGem(vg.tpw_club):'–'],
+      ['Pijlen per gewonnen leg', vg.pr_snel, vg.dpl!=null?String(vg.dpl).replace('.',','):'–', vg.dpl_club!=null?String(vg.dpl_club).replace('.',','):'–'],
+    ].filter(r=>r[1]!=null);
+    const best = rijen.slice().sort((a,b)=>b[1]-a[1])[0];
+    rijen[0][3] = '';
+    dias.push(`<div class="dia fx-vgl band">
+      <span class="label in">Jij vs. de club</span>
+      <div class="kop in d1">Hoe sta jij<br>ervoor in <em>Duyf</em>?</div>
+      <p class="sub in d2">Het percentage is het deel van de ${x.club_n} spelers dat je op dat punt achter je laat.</p>
+      <div class="vgl">${rijen.map((r,i)=>rij(r[0], r[1], r[2], r[3]||'').replace('class="rij in"', `class="rij in d${i+3}"`).replace(/<small>jij ([^·]*) · club <\/small>/,'<small>jij $1</small>')).join('')}</div>
+      <p class="sub in d6">${best[1] >= .5 ? `Je sterkste punt: <b>${best[0].toLowerCase()}</b>. Daar laat je ${procent(best[1])}% van de club achter je. 💪` : 'Na de kerst gaan we die balken samen omhoog duwen. 💪'}</p>
+    </div>`);
+  }
 
   // 4 Power scoring
   const s180 = d.s180 ?? 0, t140 = d.t140 ?? 0, t100 = d.t100 ?? 0;
@@ -398,6 +530,20 @@ function bouwDias(d){
     </div>`);
   }
 
+  // 8b Langste reeks
+  const rw = x.reeks_wedstrijden, rl = x.reeks_legs;
+  if ((rw && rw.n >= 2) || (rl && rl.n >= 3)){
+    const hoofd = rw && rw.n >= 2 ? rw : rl, wat = hoofd === rw ? 'wedstrijden' : 'legs';
+    const periode = hoofd.van === hoofd.tot ? `op ${datumTxt(hoofd.van)}` : `van ${datumTxt(hoofd.van)} t/m ${datumTxt(hoofd.tot)}`;
+    dias.push(`<div class="dia fx-reeks band-goud">
+      <span class="label goud in">Op een rol</span>
+      <div class="groot in d1 pop">${teller(hoofd.n)}<small>${wat.toUpperCase()}</small></div>
+      <p class="sub in d2">Zoveel ${wat} won je op rij, ${periode}. Niemand kon je toen stoppen. 🔥</p>
+      <div class="reeks in d3">${Array.from({length:Math.min(hoofd.n,24)},(_,i)=>`<span style="animation-delay:${(0.6+i*0.09).toFixed(2)}s"></span>`).join('')}</div>
+      ${hoofd === rw && rl && rl.n >= 3 ? `<div class="in d4">${strook(rl.n, 'Legs op rij gewonnen', rl.van===rl.tot?`Op ${datumTxt(rl.van)}`:`Van ${datumTxt(rl.van)} t/m ${datumTxt(rl.tot)}`, 'groen')}</div>` : ''}
+    </div>`);
+  }
+
   // 9 Aartsvijand & lievelingstegenstander
   if (d.aartsvijand || d.lieveling){
     const a = d.aartsvijand, l = d.lieveling;
@@ -409,6 +555,23 @@ function bouwDias(d){
         ${l ? `<div class="kaart groen in d3 rechts"><div class="ic">😇</div><span>Lievelingstegenstander</span><b>${esc(l.naam)}</b><span>${l.w}× gewonnen · legs ${l.lw}-${l.ll}</span></div>` : ''}
       </div>
       <p class="sub in d4">${a ? `Na de kerst krijg je revanche op ${esc(voornaam(a.naam))}?` : 'Niemand kreeg je dit seizoen nog klein!'}</p>
+    </div>`);
+  }
+
+  // 9b Ranglijst-reis
+  if ((x.rang||[]).length >= 3){
+    const rg = x.rang, n = rg[0].n;
+    const hoogste = rg.reduce((a,b)=> b.pos < a.pos ? b : a);
+    const nu = rg[rg.length-1], start = rg[0];
+    const pts = rg.map(p=>({ y:p.pos, top:p===hoogste, label:p===hoogste?`#${p.pos}`:'' }));
+    const lijnen = [1, Math.round(n/2), n];
+    const verschil = start.pos - nu.pos;
+    dias.push(`<div class="dia fx-reis">
+      <span class="label in">Je ranglijst-reis</span>
+      <div class="kop in d1">Van <em>#${start.pos}</em><br>naar <em>#${nu.pos}</em></div>
+      <div class="in d2">${grafiek(pts, { lo:1, hi:n, omlaag:true, lijnen, fmtAs:y=>'#'+y, van:kortDatum(start.datum), tot:kortDatum(nu.datum) })}</div>
+      <div class="in d3">${strook('#'+hoogste.pos, 'Je hoogste notering', `Na ${datumTxt(hoogste.datum)}, met ${hoogste.punten} punten`, 'goud')}</div>
+      <p class="sub in d4">${verschil > 0 ? `${verschil} plekken gestegen sinds de eerste avond. 📈` : nu.pos > hoogste.pos ? `Er is weer ruimte omhoog: #${hoogste.pos} heb je al eens gehaald. Na de kerst terug naar boven!` : 'Stabiel op je plek. Na de kerst de aanval in!'}</p>
     </div>`);
   }
 
@@ -437,6 +600,20 @@ function bouwDias(d){
     </div>`);
   }
 
+  // 10b Dartstype
+  const ty = dartstype(d);
+  d._type = ty;
+  dias.push(`<div class="dia midden fx-type band-goud">
+    <span class="label goud in">Jouw dartstype</span>
+    <div class="kop in d1">Alles bij elkaar<br>ben jij…</div>
+    <div class="typekaart in">
+      <div class="ic">${ty.ic}</div>
+      <div class="naam">${ty.naam}</div>
+      <p class="sub">${ty.txt}</p>
+      ${ty.extra.length ? `<div class="eig">${[ty.eig,...ty.extra].map(e=>`<span>${esc(e)}</span>`).join('')}</div>` : ''}
+    </div>
+  </div>`);
+
   // 11 De club
   if (d.club){
     dias.push(`<div class="dia fx-zoomuit band-goud">
@@ -461,6 +638,8 @@ function bouwDias(d){
         <div><span>Hoogste finish</span><b>${d.hoogste_finish ? d.hoogste_finish.finish : '–'}</b></div>
         <div><span>180's</span><b>${s180}</b></div>
         <div><span>Aartsvijand</span><b>${d.aartsvijand ? esc(voornaam(d.aartsvijand.naam)) : '–'}</b></div>
+        <div><span>Dartstype</span><b>${ty.ic} ${ty.naam.replace(/^De /,'')}</b></div>
+        <div><span>Langste reeks</span><b>${rw && rw.n ? rw.n+' op rij' : '–'}</b></div>
       </div>
       <div class="voet">Kaale Bull Wrapped · ${EDITIE.deel}</div>
     </div>
@@ -523,6 +702,8 @@ function animeer(dia){
       if (p<1) requestAnimationFrame(stap); };
     el.textContent = '0'; setTimeout(()=>requestAnimationFrame(stap), 250);
   });
+  dia.querySelectorAll('.lijnpad').forEach(p => { try{ p.style.setProperty('--len', Math.ceil(p.getTotalLength())); }catch(e){} });
+  dia.querySelectorAll('.vgl .spoor i').forEach((el,i) => { el.style.width='0'; setTimeout(()=>{ el.style.width = el.dataset.w+'%'; }, 700+i*250); });
   dia.querySelectorAll('.balk .s i').forEach(el => { el.style.width='0'; setTimeout(()=>{ el.style.width = Math.max(2,el.dataset.w)+'%'; }, 500); });
 }
 async function deel(d){
