@@ -245,6 +245,46 @@ html.snap .dia{scroll-snap-align:start;scroll-snap-stop:always;}
 .fx-vgl.actief .rij.in{animation-name:inWipe;animation-duration:.8s;animation-timing-function:cubic-bezier(.7,0,.2,1);}
 .fx-reeks.actief .groot.in{animation-name:inZoom;}
 
+/* ── interactief ── */
+.tikhint{font-size:.75rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;font-family:var(--kop);}
+.tegel{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;}
+.tegel.draai{animation:tegelDraai .5s ease-in-out;}
+@keyframes tegelDraai{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.tegel.achterkant{border-color:var(--goud);}
+.tegel.achterkant::before{background:var(--goud);}
+.tegel.achterkant .w{font-size:1.25rem;line-height:1.2;color:var(--goud);}
+
+.raad{display:flex;flex-direction:column;gap:14px;align-items:stretch;}
+.raad .gok{font-family:var(--kop);font-weight:700;font-size:5.5rem;line-height:1;text-align:center;color:#fff;}
+.raad input[type=range]{width:100%;accent-color:var(--goud);height:34px;}
+.raad .schaal{display:flex;justify-content:space-between;color:var(--muted);font-size:.75rem;}
+.raad .uitslag{min-height:3.2em;text-align:center;font-size:1.05rem;}
+.raad .uitslag b{color:var(--goud);}
+.raad.klaar input,.raad.klaar .knop{opacity:.35;pointer-events:none;}
+
+.quiz{display:flex;flex-direction:column;gap:10px;}
+.quiz button{font-family:var(--kop);text-transform:uppercase;letter-spacing:.05em;font-size:1.05rem;padding:14px;text-align:left;
+  background:var(--paneel);border:1px solid var(--rand);color:#fff;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);transition:background .3s;}
+.quiz button:active{transform:scale(.98);}
+.quiz button.goed{background:color-mix(in srgb,var(--groen) 45%,var(--paneel));border-color:var(--groen);}
+.quiz button.fout{background:color-mix(in srgb,var(--rood) 45%,var(--paneel));border-color:var(--rood);animation:schok .45s;}
+.quiz.klaar button{pointer-events:none;}
+.quiz.klaar button:not(.goed):not(.fout){opacity:.35;}
+.quizuitslag{font-size:1.05rem;min-height:1.4em;}
+.duel.dicht,.duelna.dicht{display:none;}
+
+.typekaart{position:relative;}
+.kras{position:absolute;inset:0;z-index:3;touch-action:none;cursor:grab;transition:opacity .6s;}
+.kras.weg{opacity:0;pointer-events:none;}
+
+.schijf{cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.schijf.tik{animation:tikTol .9s cubic-bezier(.2,.8,.3,1);}
+@keyframes tikTol{0%{transform:perspective(800px) rotateY(0) scale(1)}40%{transform:perspective(800px) rotateY(200deg) scale(1.08)}100%{transform:perspective(800px) rotateY(360deg) scale(1)}}
+.schijf .boem{position:absolute;left:50%;top:-6px;transform:translateX(-50%);font-family:var(--kop);font-weight:700;font-size:2.6rem;color:var(--goud);
+  pointer-events:none;opacity:0;text-shadow:0 4px 20px rgba(0,0,0,.6);white-space:nowrap;}
+.schijf .boem.toon{animation:boem 1.4s ease-out;}
+@keyframes boem{0%{opacity:0;transform:translate(-50%,20px) scale(.4)}25%{opacity:1;transform:translate(-50%,-30px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-90px) scale(1)}}
+
 /* kiezen / wachten */
 .scherm{position:relative;z-index:6;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:30px 22px;max-width:480px;margin:0 auto;}
 .zoek{width:100%;padding:14px;background:var(--paneel);border:1px solid var(--rand);color:#fff;font-size:1rem;outline:none;}
@@ -423,7 +463,7 @@ function bouwDias(d){
 
   // 1 Intro
   dias.push(`<div class="dia midden fx-intro">
-    <div class="bordwrap in pop"><div class="schijf"><img class="bord logo" src="icons/logo-rond.png" alt="De Kaale Bull"><i class="ring"></i><i class="ring r2"></i><i class="ring r3"></i></div></div>
+    <div class="bordwrap in pop"><div class="schijf" id="schijf" role="button" aria-label="Tik op het logo"><img class="bord logo" src="icons/logo-rond.png" alt="De Kaale Bull"><i class="ring"></i><i class="ring r2"></i><i class="ring r3"></i><span class="boem" id="boem"></span></div></div>
     <span class="label goud in d2">Kaale Bull Wrapped · ${EDITIE.titel}</span>
     <div class="kop in d3">Game on,<br><em>${esc(v)}</em></div>
     <p class="sub in d4">Jouw seizoen 2026-27 tot nu toe, in de ${esc(divKort)}.</p>
@@ -435,12 +475,28 @@ function bouwDias(d){
     <span class="label in">Het seizoen in cijfers</span>
     <div class="kop in d1">${d.avonden} avonden<br>in <em>Duyf</em></div>
     <div class="raster">
-      <div class="tegel in d2"><div class="w">${teller(d.wedstrijden)}</div><div class="n">Wedstrijden</div></div>
-      <div class="tegel in d3"><div class="w">${teller(d.gewonnen)}</div><div class="n">Gewonnen (${winPct}%)</div></div>
-      <div class="tegel in d4"><div class="w">${teller(d.legs_gewonnen)}</div><div class="n">Legs gewonnen</div></div>
-      <div class="tegel in d5"><div class="w">${teller(d.legs_gewonnen + d.legs_verloren)}</div><div class="n">Legs gespeeld</div></div>
+      <div class="tegel in d2" data-achter="${esc(`${(d.wedstrijden/Math.max(1,d.avonden)).toFixed(1).replace('.',',')} per speelavond`)}" data-achtern="Gemiddeld"><div class="w">${teller(d.wedstrijden)}</div><div class="n">Wedstrijden</div></div>
+      <div class="tegel in d3" data-achter="${d.verloren} verloren" data-achtern="${d.gewonnen >= d.verloren ? 'Meer winst dan verlies 💪' : 'Revanche na de kerst!'}"><div class="w">${teller(d.gewonnen)}</div><div class="n">Gewonnen (${winPct}%)</div></div>
+      <div class="tegel in d4" data-achter="${Math.round(d.legs_gewonnen/Math.max(1,d.legs_gewonnen+d.legs_verloren)*100)}% van je legs" data-achtern="${d.legs_verloren} legs verloren"><div class="w">${teller(d.legs_gewonnen)}</div><div class="n">Legs gewonnen</div></div>
+      <div class="tegel in d5" data-achter="${Math.round(d.darts/Math.max(1,d.legs_gewonnen+d.legs_verloren))} pijlen per leg" data-achtern="Gemiddeld, gewonnen én verloren"><div class="w">${teller(d.legs_gewonnen + d.legs_verloren)}</div><div class="n">Legs gespeeld</div></div>
     </div>
+    <div class="tikhint in d6">👆 Tik op een tegel</div>
     <p class="sub in d6">Je gooide <b>${fmt(d.darts)} pijlen</b> en scoorde daarmee <b>${fmt(d.punten)} punten</b>.</p>
+  </div>`);
+
+  // 2b Raad je average
+  const gemGetal = Number(d.gem);
+  const lo = Math.max(10, Math.floor((gemGetal-20)/5)*5), hi = Math.ceil((gemGetal+20)/5)*5;
+  dias.push(`<div class="dia fx-zoom">
+    <span class="label in">Eerst even gokken</span>
+    <div class="kop in d1">Wat denk jij dat<br>je <em>average</em> is?</div>
+    <div class="raad in d2" id="raad">
+      <div class="gok" id="gokWaarde">${((lo+hi)/2).toFixed(1).replace('.',',')}</div>
+      <input type="range" id="gok" min="${lo}" max="${hi}" step="0.5" value="${(lo+hi)/2}" aria-label="Jouw gok">
+      <div class="schaal"><span>${lo}</span><span>${hi}</span></div>
+      <button class="knop" id="checkGok">Check!</button>
+      <div class="uitslag" id="gokUitslag"></div>
+    </div>
   </div>`);
 
   // 3 Gemiddelde
@@ -456,6 +512,7 @@ function bouwDias(d){
     <div class="groot in d1 pop">${teller(d.gem,2)}</div>
     ${d.gem_rang ? `<div class="in d2">${strook(`#${d.gem_rang}`, `van ${d.div_n} in de ${esc(divKort)}`, 'Plek op gemiddelde', d.gem_rang<=3?'goud':'')}</div>` : ''}
     <p class="sub in d3">${vgl}</p>
+    <p class="sub in d4" id="gokTerug"></p>
   </div>`);
 
   // 3b Seizoen in één lijn
@@ -573,14 +630,27 @@ function bouwDias(d){
   // 9 Aartsvijand & lievelingstegenstander
   if (d.aartsvijand || d.lieveling){
     const a = d.aartsvijand, l = d.lieveling;
+    let quiz = null;
+    if (a){
+      const namen = [l?.naam, d.beste_leg?.tegen, d.marathon?.tegen, d.hoogste_finish?.tegen, d.beste_wedstrijd?.tegen]
+        .filter(n => n && n !== a.naam).filter((n,i,arr)=>arr.indexOf(n)===i);
+      if (namen.length >= 2){
+        const keus = [a.naam, ...namen.slice(0,2)];
+        for (let i=keus.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [keus[i],keus[j]]=[keus[j],keus[i]]; }
+        quiz = keus;
+      }
+    }
     dias.push(`<div class="dia fx-duel">
       <span class="label in">Head-to-head</span>
       <div class="kop in d1">Vriend <em>&amp;</em> vijand</div>
-      <div class="duel">
+      ${quiz ? `<p class="sub in d2">Wie heeft jou dit seizoen het vaakst verslagen?</p>
+      <div class="quiz in d3" id="quiz">${quiz.map(n=>`<button data-naam="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+      <div class="quizuitslag" id="quizUitslag"></div>` : ''}
+      <div class="duel${quiz ? ' dicht' : ''}" id="duel">
         ${a ? `<div class="kaart rood in d2 links"><div class="ic">😈</div><span>Aartsvijand</span><b>${esc(a.naam)}</b><span>${a.v}× verloren · legs ${a.lw}-${a.ll}</span></div>` : ''}
         ${l ? `<div class="kaart groen in d3 rechts"><div class="ic">😇</div><span>Lievelingstegenstander</span><b>${esc(l.naam)}</b><span>${l.w}× gewonnen · legs ${l.lw}-${l.ll}</span></div>` : ''}
       </div>
-      <p class="sub in d4">${a ? `Na de kerst krijg je revanche op ${esc(voornaam(a.naam))}?` : 'Niemand kreeg je dit seizoen nog klein!'}</p>
+      <p class="sub in d4 duelna${quiz ? ' dicht' : ''}">${a ? `Na de kerst krijg je revanche op ${esc(voornaam(a.naam))}?` : 'Niemand kreeg je dit seizoen nog klein!'}</p>
     </div>`);
   }
 
@@ -632,7 +702,8 @@ function bouwDias(d){
   dias.push(`<div class="dia midden fx-type band-goud">
     <span class="label goud in">Jouw dartstype</span>
     <div class="kop in d1">Alles bij elkaar<br>ben jij…</div>
-    <div class="typekaart in">
+    <div class="typekaart in" id="typekaart">
+      <canvas class="kras" id="kras" aria-label="Kras met je vinger om je dartstype te zien"></canvas>
       <div class="ic">${ty.ic}</div>
       <div class="naam">${ty.naam}</div>
       <p class="sub">${ty.txt}</p>
@@ -696,6 +767,7 @@ function toonVerhaal(d){
   $('#opnieuw').onclick = () => window.scrollTo({ top:0, behavior:'smooth' });
   $('#naarAppEind').onclick = () => { location.href = './'; };
 
+  koppelInteractie(d);
   const secties = [...document.querySelectorAll('.dia')];
   const zonderAnimatie = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const io = new IntersectionObserver(items => items.forEach(it => {
@@ -721,7 +793,107 @@ function toonVerhaal(d){
   addEventListener('resize', update);
   update();
 }
+// ── interactieve onderdelen ──
+function koppelInteractie(d){
+  // logo: tikken laat hem tollen, 3x snel tikken = 180!
+  const schijf = $('#schijf');
+  if (schijf){
+    let tikken = [], bezig = false;
+    schijf.onclick = () => {
+      const nu = Date.now(); tikken = tikken.filter(t => nu - t < 1500); tikken.push(nu);
+      if (!bezig){ bezig = true; schijf.classList.add('tik'); setTimeout(()=>{ schijf.classList.remove('tik'); bezig = false; }, 900); }
+      const boem = $('#boem'), teksten = ['💥','🎯','🔥','Bull!'];
+      boem.textContent = tikken.length >= 3 ? 'ONE HUNDRED AND EIGHTY!' : teksten[Math.floor(Math.random()*teksten.length)];
+      boem.style.fontSize = tikken.length >= 3 ? '1.7rem' : '';
+      if (tikken.length >= 3) tikken = [];
+      boem.classList.remove('toon'); void boem.offsetWidth; boem.classList.add('toon');
+      if (navigator.vibrate) navigator.vibrate(30);
+    };
+  }
+
+  // tegels omdraaien
+  document.querySelectorAll('.tegel[data-achter]').forEach(t => {
+    const voor = t.innerHTML;
+    t.onclick = () => {
+      if (t.classList.contains('draai')) return;
+      t.classList.add('draai');
+      setTimeout(() => {
+        const achter = !t.classList.contains('achterkant');
+        t.classList.toggle('achterkant', achter);
+        t.innerHTML = achter ? `<div class="w">${esc(t.dataset.achter)}</div><div class="n">${esc(t.dataset.achtern)}</div>` : voor;
+        if (!achter) t.querySelectorAll('.tel').forEach(el => el.textContent = Number(el.dataset.n).toLocaleString('nl-NL'));
+      }, 250);
+      setTimeout(() => t.classList.remove('draai'), 520);
+    };
+  });
+
+  // raad je average
+  const gok = $('#gok');
+  if (gok){
+    gok.oninput = () => { $('#gokWaarde').textContent = Number(gok.value).toFixed(1).replace('.',','); };
+    $('#checkGok').onclick = () => {
+      const g = Number(gok.value), echt = Number(d.gem), diff = Math.abs(g - echt);
+      $('#raad').classList.add('klaar');
+      const oordeel = diff < 1 ? 'Wauw, bijna precies! 🎯' : diff < 3 ? 'Dichtbij! 👌' : diff < 6 ? 'Niet slecht. 🙂' : g > echt ? 'Iets te optimistisch… 😅' : 'Je bent beter dan je denkt! 💪';
+      $('#gokUitslag').innerHTML = `Je zat er <b>${fmtGem(diff)}</b> naast. ${oordeel}`;
+      $('#gokTerug').innerHTML = `Jij gokte ${g.toFixed(1).replace('.',',')}. ${oordeel}`;
+      setTimeout(() => { const v = $('#raad').closest('.dia').nextElementSibling; if (v) v.scrollIntoView({ behavior:'smooth' }); }, 1600);
+    };
+  }
+
+  // aartsvijand-quiz
+  const quiz = $('#quiz');
+  if (quiz){
+    quiz.querySelectorAll('button').forEach(b => b.onclick = () => {
+      const goed = b.dataset.naam === d.aartsvijand.naam;
+      quiz.classList.add('klaar');
+      b.classList.add(goed ? 'goed' : 'fout');
+      if (!goed) quiz.querySelector(`button[data-naam="${CSS.escape(d.aartsvijand.naam)}"]`).classList.add('goed');
+      $('#quizUitslag').textContent = goed ? 'Goed gezien! Die naam vergeet je niet. 😈' : `Mis! Het is ${voornaam(d.aartsvijand.naam)}…`;
+      setTimeout(() => { $('#duel').classList.remove('dicht'); document.querySelector('.duelna')?.classList.remove('dicht'); }, 900);
+    });
+  }
+}
+
+// kraskaart: wordt pas opgebouwd als het blok in beeld komt (dan zijn de maten bekend)
+function maakKras(){
+  const c = $('#kras'); if (!c || c.dataset.klaar) return;
+  c.dataset.klaar = 1;
+  const kaart = $('#typekaart'), w = kaart.offsetWidth, h = kaart.offsetHeight, dpr = devicePixelRatio || 1;
+  c.width = w*dpr; c.height = h*dpr;
+  const x = c.getContext('2d'); x.scale(dpr,dpr);
+  const gr = x.createLinearGradient(0,0,w,h);
+  gr.addColorStop(0,'#b8860b'); gr.addColorStop(.35,'#fcd34d'); gr.addColorStop(.5,'#fff3c4'); gr.addColorStop(.65,'#fcd34d'); gr.addColorStop(1,'#a16207');
+  x.fillStyle = gr; x.fillRect(0,0,w,h);
+  for (let i=0;i<500;i++){ x.fillStyle = `rgba(255,255,255,${Math.random()*.25})`; x.fillRect(Math.random()*w, Math.random()*h, 2, 2); }
+  const logo = new Image(); logo.src = 'icons/logo-wit.png';
+  const tekst = () => {
+    x.fillStyle = 'rgba(70,45,0,.85)'; x.textAlign = 'center';
+    x.font = `700 ${Math.round(w/10)}px Oswald, Impact, sans-serif`; x.fillText('KRAS HIER', w/2, h/2 + w/28);
+    x.font = `500 ${Math.round(w/24)}px Inter, sans-serif`; x.fillText('met je vinger ✨', w/2, h/2 + w/28 + w/11);
+  };
+  logo.onload = () => { x.globalAlpha = .25; const s = Math.min(w,h)*.55; x.drawImage(logo, w/2-s/2, h/2-s/2-s*.15, s, s); x.globalAlpha = 1; tekst(); };
+  tekst();
+  x.globalCompositeOperation = 'destination-out';
+  let aan = false, vorige = null, teller = 0;
+  const pos = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const kras = p => {
+    x.lineWidth = 46; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.beginPath(); x.moveTo(...(vorige||p)); x.lineTo(...p); x.stroke(); vorige = p;
+    if (++teller % 8 === 0) controleer();
+  };
+  const controleer = () => {
+    const data = x.getImageData(0,0,c.width,c.height).data; let leeg = 0, n = 0;
+    for (let i=3;i<data.length;i+=4*40){ n++; if (data[i] < 20) leeg++; }
+    if (leeg/n > .5){ c.classList.add('weg'); if (navigator.vibrate) navigator.vibrate([20,40,20]); }
+  };
+  c.addEventListener('pointerdown', e => { aan = true; vorige = null; c.setPointerCapture(e.pointerId); kras(pos(e)); });
+  c.addEventListener('pointermove', e => { if (aan) kras(pos(e)); });
+  ['pointerup','pointercancel'].forEach(t => c.addEventListener(t, () => { aan = false; vorige = null; controleer(); }));
+}
+
 function animeer(dia){
+  if (dia.querySelector('#kras')) setTimeout(maakKras, 50);
   dia.querySelectorAll('.tel').forEach(el => {
     const doel = Number(el.dataset.n)||0, dec = Number(el.dataset.dec)||0, start = performance.now(), dur = 1300;
     const stap = nu => { const p = Math.min(1,(nu-start)/dur), e = 1-Math.pow(1-p,3), w = doel*e;
