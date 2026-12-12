@@ -2599,7 +2599,7 @@ const NIEUWS = [   // nieuwste onderaan; elke update een nieuwe id (oplopend)
   b.hidden=false;
   b.addEventListener('click',()=>{
     try{ telScherm('wrapped'); }catch(e){}
-    location.href = '../wrapped.html' + (S.ik ? '?speler='+encodeURIComponent(S.ik) : '');
+    location.href = 'wrapped.html' + (S.ik ? '?speler='+encodeURIComponent(S.ik) : '');
   });
 })();
 (function telBezoek(){
