@@ -627,32 +627,7 @@ function bouwDias(d){
     </div>`);
   }
 
-  // 9 Aartsvijand & lievelingstegenstander
-  if (d.aartsvijand || d.lieveling){
-    const a = d.aartsvijand, l = d.lieveling;
-    let quiz = null;
-    if (a){
-      const namen = [l?.naam, d.beste_leg?.tegen, d.marathon?.tegen, d.hoogste_finish?.tegen, d.beste_wedstrijd?.tegen]
-        .filter(n => n && n !== a.naam).filter((n,i,arr)=>arr.indexOf(n)===i);
-      if (namen.length >= 2){
-        const keus = [a.naam, ...namen.slice(0,2)];
-        for (let i=keus.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [keus[i],keus[j]]=[keus[j],keus[i]]; }
-        quiz = keus;
-      }
-    }
-    dias.push(`<div class="dia fx-duel">
-      <span class="label in">Head-to-head</span>
-      <div class="kop in d1">Vriend <em>&amp;</em> vijand</div>
-      ${quiz ? `<p class="sub in d2">Wie heeft jou dit seizoen het vaakst verslagen?</p>
-      <div class="quiz in d3" id="quiz">${quiz.map(n=>`<button data-naam="${esc(n)}">${esc(n)}</button>`).join('')}</div>
-      <div class="quizuitslag" id="quizUitslag"></div>` : ''}
-      <div class="duel${quiz ? ' dicht' : ''}" id="duel">
-        ${a ? `<div class="kaart rood in d2 links"><div class="ic">😈</div><span>Aartsvijand</span><b>${esc(a.naam)}</b><span>${a.v}× verloren · legs ${a.lw}-${a.ll}</span></div>` : ''}
-        ${l ? `<div class="kaart groen in d3 rechts"><div class="ic">😇</div><span>Lievelingstegenstander</span><b>${esc(l.naam)}</b><span>${l.w}× gewonnen · legs ${l.lw}-${l.ll}</span></div>` : ''}
-      </div>
-      <p class="sub in d4 duelna${quiz ? ' dicht' : ''}">${a ? `Na de kerst krijg je revanche op ${esc(voornaam(a.naam))}?` : 'Niemand kreeg je dit seizoen nog klein!'}</p>
-    </div>`);
-  }
+  // (Vriend & vijand bewaard voor de eindeditie: halverwege heeft bijna iedereen elkaar pas 1 keer getroffen)
 
   // 9b Ranglijst-reis
   if ((x.rang||[]).length >= 3){
@@ -734,7 +709,7 @@ function bouwDias(d){
         <div><span>Beste leg</span><b>${d.beste_leg ? d.beste_leg.darts+' darts' : '–'}</b></div>
         <div><span>Hoogste finish</span><b>${d.hoogste_finish ? d.hoogste_finish.finish : '–'}</b></div>
         <div><span>180's</span><b>${s180}</b></div>
-        <div><span>Aartsvijand</span><b>${d.aartsvijand ? esc(voornaam(d.aartsvijand.naam)) : '–'}</b></div>
+        <div><span>Beste avond</span><b>${x.beste_avond ? fmtGem(x.beste_avond.gem) : '–'}</b></div>
         <div><span>Dartstype</span><b>${ty.ic} ${ty.naam.replace(/^De /,'')}</b></div>
         <div><span>Langste reeks</span><b>${rw && rw.n ? rw.n+' op rij' : '–'}</b></div>
       </div>
