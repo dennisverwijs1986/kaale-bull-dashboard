@@ -20,7 +20,7 @@
   --kop:'Oswald','Impact','Arial Narrow',sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-html,body{height:100%;background:var(--bg);color:var(--tekst);font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden;}
+html,body{min-height:100%;background:var(--bg);color:var(--tekst);font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:hidden;}
 body.ere{--accent:var(--ere);}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;}
 
@@ -36,37 +36,75 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;}
 .studio::after{content:"";position:absolute;inset:0;
   background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);pointer-events:none;}
 
-/* ── Verhaal-frame ── */
-.app{position:fixed;inset:0;z-index:1;display:flex;justify-content:center;}
-.frame{position:relative;width:100%;max-width:480px;height:100%;
-  padding:calc(env(safe-area-inset-top) + 26px) 22px calc(env(safe-area-inset-bottom) + 22px);}
-.balkjes{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:14px;right:14px;display:flex;gap:4px;z-index:5;}
-.balkjes span{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden;}
-.balkjes span b{display:block;height:100%;width:0;background:#fff;}
-.balkjes span.klaar b{width:100%;}
-.balkjes span.nu b{animation:vul var(--duur,7s) linear forwards;}
-.pauze .balkjes span.nu b{animation-play-state:paused;}
-@keyframes vul{to{width:100%}}
-.kopbalk{position:absolute;top:calc(env(safe-area-inset-top) + 20px);left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;z-index:5;
+/* ── Scrollpagina ── */
+.app{position:relative;z-index:1;min-height:100%;}
+.voortgang{position:fixed;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,.12);z-index:20;}
+.voortgang b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--goud));}
+.kopbalk{position:fixed;top:0;left:0;right:0;z-index:19;display:flex;align-items:center;justify-content:space-between;
+  padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;background:linear-gradient(180deg,rgba(7,11,20,.92),rgba(7,11,20,0));
   font-family:var(--kop);letter-spacing:.12em;font-size:.72rem;text-transform:uppercase;color:var(--muted);}
 .kopbalk .live{display:flex;align-items:center;gap:6px;color:#fff;}
 .kopbalk .live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--rood);box-shadow:0 0 8px var(--rood);animation:knipper 1.4s infinite;}
 @keyframes knipper{50%{opacity:.3}}
 .kopbalk .kop-knoppen{display:flex;gap:4px;}
-.kopbalk .sluit{font-size:1.3rem;line-height:1;color:#fff;padding:4px 6px;}
-.tik{position:absolute;inset:0;display:flex;z-index:4;}
-.tik div{flex:1;} .tik div:last-child{flex:2;}
+.kopbalk .sluit{font-size:1.3rem;line-height:1;color:#fff;padding:4px 8px;}
+.verhaal{max-width:480px;margin:0 auto;}
 
-.dia{position:absolute;inset:0;padding:calc(env(safe-area-inset-top) + 64px) 22px calc(env(safe-area-inset-bottom) + 30px);
-  display:flex;flex-direction:column;justify-content:center;gap:18px;opacity:0;pointer-events:none;}
-.dia.actief{opacity:1;}
-.dia.actief .in{animation:inSchuif .7s cubic-bezier(.2,.9,.25,1.2) both;}
-.dia.actief .in.d1{animation-delay:.15s}.dia.actief .in.d2{animation-delay:.35s}.dia.actief .in.d3{animation-delay:.6s}
-.dia.actief .in.d4{animation-delay:.9s}.dia.actief .in.d5{animation-delay:1.25s}.dia.actief .in.d6{animation-delay:1.6s}
+.dia{position:relative;min-height:100vh;min-height:100svh;padding:calc(env(safe-area-inset-top) + 70px) 22px 60px;
+  display:flex;flex-direction:column;justify-content:center;gap:18px;--p:0;}
+.dia.band,.dia.band-rood,.dia.band-goud{isolation:isolate;}
+.dia.band::before,.dia.band-rood::before,.dia.band-goud::before{content:"";position:absolute;z-index:-1;top:6%;bottom:6%;left:-30vw;right:-30vw;
+  background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--accent) 16%,transparent) 40%,transparent);
+  transform:skewY(-6deg) translateX(calc(var(--p) * 18%));}
+.dia.band-rood::before{background:linear-gradient(100deg,transparent,rgba(239,68,68,.16) 40%,transparent);}
+.dia.band-goud::before{background:linear-gradient(100deg,transparent,rgba(252,211,77,.13) 40%,transparent);}
+.dia .groot,.dia .persona{transform:translateY(calc(var(--p) * 60px));}
+.dia .kop{transform:translateX(calc(var(--p) * -14px));}
+
+/* scheiding tussen blokken: twee schuine banen die meeschuiven met het scrollen */
+.scheiding{position:relative;height:70px;overflow:hidden;--s:0;margin:0 -22px;}
+.scheiding i{position:absolute;left:-10%;right:-10%;height:10px;top:24px;background:var(--accent);
+  transform:skewY(-5deg) scaleX(var(--s));transform-origin:left center;}
+.scheiding i:last-child{top:40px;height:4px;background:var(--goud);transform-origin:right center;}
+
+/* elementen wachten tot hun blok in beeld komt */
 .dia .in{opacity:0;}
+.dia.actief .in{animation:inSchuif .8s cubic-bezier(.2,.9,.25,1.2) both;}
+.dia.actief .in.d1{animation-delay:.1s}.dia.actief .in.d2{animation-delay:.3s}.dia.actief .in.d3{animation-delay:.5s}
+.dia.actief .in.d4{animation-delay:.75s}.dia.actief .in.d5{animation-delay:1s}.dia.actief .in.d6{animation-delay:1.25s}
 @keyframes inSchuif{from{opacity:0;transform:translateX(-40px) skewX(-8deg)}to{opacity:1;transform:none}}
-.dia.actief .pop{animation:pop .6s cubic-bezier(.2,1.4,.4,1) both;}
+.dia.actief .pop{animation-name:pop;animation-timing-function:cubic-bezier(.2,1.4,.4,1);}
 @keyframes pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+
+/* per blok een eigen overgang */
+.fx-flip.actief .in{animation-name:inFlip;} .fx-flip .raster{perspective:700px;}
+@keyframes inFlip{from{opacity:0;transform:rotateX(-80deg) translateY(30px)}to{opacity:1;transform:none}}
+.fx-flip.actief .label.in,.fx-flip.actief .kop.in{animation-name:inOp;}
+@keyframes inOp{from{opacity:0;transform:translateY(50px)}to{opacity:1;transform:none}}
+.fx-zoom.actief .in{animation-name:inOp;} .fx-zoom.actief .groot.in{animation-name:inZoom;animation-duration:1s;}
+@keyframes inZoom{from{opacity:0;transform:scale(2.6);letter-spacing:.2em}to{opacity:1;transform:none}}
+.fx-wipe.actief .in{animation-name:inWipe;animation-duration:.9s;animation-timing-function:cubic-bezier(.7,0,.2,1);}
+@keyframes inWipe{from{opacity:1;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+.fx-rechts.actief .in{animation-name:inRechts;}
+@keyframes inRechts{from{opacity:0;transform:translateX(60px) skewX(8deg)}to{opacity:1;transform:none}}
+.fx-zigzag.actief .in:nth-child(odd){animation-name:inRechts;}
+.fx-schok.actief .groot.in{animation:pop .5s cubic-bezier(.2,1.4,.4,1) .2s both, schok .5s 1.1s both;}
+@keyframes schok{0%,100%{transform:none}20%{transform:translateX(-10px) rotate(-2deg)}40%{transform:translateX(9px) rotate(2deg)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+.fx-duel.actief .in.links{animation-name:inSchuif;} .fx-duel.actief .in.rechts{animation-name:inRechts;}
+.fx-duel.actief .kop.in{animation-name:inZoom;}
+.fx-draai .persona{perspective:600px;}
+.fx-draai.actief .persona.in{animation:inDraai 1.1s cubic-bezier(.2,.9,.3,1.1) .15s both;}
+@keyframes inDraai{from{opacity:0;transform:rotateY(540deg) scale(.3)}to{opacity:1;transform:none}}
+.fx-draai.actief .in{animation-name:inOp;}
+.fx-zoomuit.actief .groot.in{animation-name:inZoomUit;animation-duration:1.1s;}
+@keyframes inZoomUit{from{opacity:0;transform:scale(.2) rotate(-6deg)}to{opacity:1;transform:none}}
+.fx-kaart{perspective:900px;}
+.fx-kaart.actief .eind.in{animation:inKaart 1s cubic-bezier(.2,.9,.3,1.1) .1s both;transform-origin:50% 100%;}
+@keyframes inKaart{from{opacity:0;transform:rotateX(75deg) translateY(80px)}to{opacity:1;transform:none}}
+
+.scrolhint{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:18px;font-family:var(--kop);letter-spacing:.2em;font-size:.72rem;text-transform:uppercase;color:var(--muted);}
+.scrolhint i{width:2px;height:34px;background:linear-gradient(var(--goud),transparent);animation:hint 1.6s ease-in-out infinite;}
+@keyframes hint{0%{transform:scaleY(.2);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(.2);transform-origin:bottom}}
 
 /* tv-graphics */
 .label{display:inline-flex;align-self:flex-start;font-family:var(--kop);font-weight:700;text-transform:uppercase;letter-spacing:.14em;font-size:.8rem;
@@ -125,7 +163,6 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;}
   background:var(--goud);color:#111;padding:14px 22px;font-size:1rem;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);position:relative;z-index:6;}
 .knop.stil{background:rgba(255,255,255,.1);color:#fff;}
 .knoppen{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;position:relative;z-index:6;}
-.dia.actief .knoppen{pointer-events:auto;}
 
 /* eindkaart */
 .eind{background:linear-gradient(160deg,var(--paneel),#0a1122);border:1px solid var(--rand);padding:18px;position:relative;overflow:hidden;}
@@ -137,7 +174,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;}
 .eind .voet{margin-top:14px;font-family:var(--kop);letter-spacing:.14em;text-transform:uppercase;font-size:.7rem;color:var(--muted);}
 
 /* kiezen / wachten */
-.scherm{position:relative;z-index:6;height:100%;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:30px 22px;max-width:480px;margin:0 auto;}
+.scherm{position:relative;z-index:6;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:30px 22px;max-width:480px;margin:0 auto;}
 .zoek{width:100%;padding:14px;background:var(--paneel);border:1px solid var(--rand);color:#fff;font-size:1rem;outline:none;}
 .lijst{max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:6px;}
 .lijst button{text-align:left;padding:12px 14px;background:var(--paneel);border-left:4px solid var(--rand);}
@@ -145,6 +182,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;}
 .lijst button[data-div="Eerste Divisie"]{border-left-color:var(--eerste);}
 .verborgen{display:none !important;}
 @media (max-height:680px){ .groot{font-size:5.6rem;} .kop{font-size:1.9rem;} .bord{width:160px;height:160px;} .dia{gap:13px;} }
+@media (prefers-reduced-motion:reduce){ .dia .in{opacity:1;} }
 @media (prefers-reduced-motion:reduce){ *{animation-duration:.01s !important;transition-duration:.01s !important;} }
 </style>
 </head>
@@ -257,15 +295,16 @@ function bouwDias(d){
   const divKort = d.divisie === 'Eredivisie' ? 'Eredivisie' : 'Eerste Divisie';
 
   // 1 Intro
-  dias.push(`<div class="dia midden">
+  dias.push(`<div class="dia midden fx-intro">
     <div class="bordwrap in pop">${dartbord()}<span class="pijl">🎯</span></div>
     <span class="label goud in d2">Kaale Bull Wrapped · ${EDITIE.titel}</span>
     <div class="kop in d3">Game on,<br><em>${esc(v)}</em></div>
-    <p class="sub in d4">Jouw seizoen 2026-27 tot nu toe, in de ${esc(divKort)}. Tik rechts voor verder, links voor terug.</p>
+    <p class="sub in d4">Jouw seizoen 2026-27 tot nu toe, in de ${esc(divKort)}.</p>
+    <div class="scrolhint in d5"><span>Scroll</span><i></i></div>
   </div>`);
 
   // 2 Seizoen in cijfers
-  dias.push(`<div class="dia">
+  dias.push(`<div class="dia fx-flip">
     <span class="label in">Het seizoen in cijfers</span>
     <div class="kop in d1">${d.avonden} avonden<br>in <em>Duyf</em></div>
     <div class="raster">
@@ -285,7 +324,7 @@ function bouwDias(d){
       : diff > 0 ? `Dat is <b>${fmtGem(diff)} hoger</b> dan vorig seizoen (${fmtGem(d.vorig_gem)}). 📈`
       : `Vorig seizoen was het ${fmtGem(d.vorig_gem)}. Na de kerst halen we dat weer in! 💪`;
   }
-  dias.push(`<div class="dia">
+  dias.push(`<div class="dia fx-zoom band">
     <span class="label in">3-dart average</span>
     <div class="groot in d1 pop">${teller(d.gem,2)}</div>
     ${d.gem_rang ? `<div class="in d2">${strook(`#${d.gem_rang}`, `van ${d.div_n} in de ${esc(divKort)}`, 'Plek op gemiddelde', d.gem_rang<=3?'goud':'')}</div>` : ''}
@@ -295,7 +334,7 @@ function bouwDias(d){
   // 4 Power scoring
   const s180 = d.s180 ?? 0, t140 = d.t140 ?? 0, t100 = d.t100 ?? 0;
   const max = Math.max(t100, t140, s180, 1);
-  dias.push(`<div class="dia">
+  dias.push(`<div class="dia fx-wipe band-rood">
     <span class="label rood in">Power scoring</span>
     <div class="kop in d1">${s180 > 0 ? `${s180}× <em>ONE HUNDRED<br>AND EIGHTY!</em>` : `Op jacht naar<br>de <em>180</em>`}</div>
     <div class="balken">
@@ -309,7 +348,7 @@ function bouwDias(d){
   // 5 Beste leg + beste wedstrijd
   if (d.beste_leg){
     const bw = d.beste_wedstrijd;
-    dias.push(`<div class="dia">
+    dias.push(`<div class="dia fx-rechts">
       <span class="label goud in">Je beste leg</span>
       <div class="groot in d1 pop">${teller(d.beste_leg.darts)}<small>DARTS</small></div>
       <p class="sub in d2">Tegen <b>${esc(d.beste_leg.tegen)}</b> op ${datumTxt(d.beste_leg.datum)}.</p>
@@ -320,7 +359,7 @@ function bouwDias(d){
   // 6 Marathonleg
   if (d.marathon){
     const m = d.marathon;
-    dias.push(`<div class="dia">
+    dias.push(`<div class="dia fx-schuif band">
       <span class="label in">De marathonleg</span>
       <div class="kop in d1">${m.darts} pijlen<br>voor <em>één</em> leg</div>
       <p class="sub in d2">Tegen <b>${esc(m.tegen)}</b> op ${datumTxt(m.datum)}. ${m.gewonnen ? 'En je wón hem nog ook! 🏃‍♂️🏁' : 'Helaas ging hij naar je tegenstander. 😮‍💨'}</p>
@@ -331,7 +370,7 @@ function bouwDias(d){
   // 7 Finishes
   if (d.finishes > 0){
     const hf = d.hoogste_finish, ff = d.fav_finish, fd = d.fav_dubbel;
-    dias.push(`<div class="dia">
+    dias.push(`<div class="dia fx-zigzag">
       <span class="label groen in" style="background:var(--groen)">Checkout</span>
       <div class="kop in d1">${d.finishes} keer<br><em>uitgegooid</em></div>
       ${hf ? `<div class="in d2">${strook(hf.finish, 'Hoogste finish', `Tegen ${esc(hf.tegen)}, ${datumTxt(hf.datum)}`, 'goud')}</div>` : ''}
@@ -345,7 +384,7 @@ function bouwDias(d){
   if (d.op_dubbel_verloren > 0){
     const r = d.op_dubbel_verloren_rest;
     const restTxt = r ? (r.rest === 50 ? 'de bull' : `${r.rest} (D${r.rest/2})`) : '';
-    dias.push(`<div class="dia">
+    dias.push(`<div class="dia fx-schok band-rood">
       <span class="label rood in">Zo dichtbij…</span>
       <div class="groot in d1 pop">${teller(d.op_dubbel_verloren)}<small>LEGS</small></div>
       <p class="sub in d2">Zo vaak stond je al op een dubbel en gooide je tegenstander nét eerder uit. 😤</p>
@@ -356,12 +395,12 @@ function bouwDias(d){
   // 9 Aartsvijand & lievelingstegenstander
   if (d.aartsvijand || d.lieveling){
     const a = d.aartsvijand, l = d.lieveling;
-    dias.push(`<div class="dia">
+    dias.push(`<div class="dia fx-duel">
       <span class="label in">Head-to-head</span>
       <div class="kop in d1">Vriend <em>&amp;</em> vijand</div>
       <div class="duel">
-        ${a ? `<div class="kaart rood in d2"><div class="ic">😈</div><span>Aartsvijand</span><b>${esc(a.naam)}</b><span>${a.v}× verloren · legs ${a.lw}-${a.ll}</span></div>` : ''}
-        ${l ? `<div class="kaart groen in d3"><div class="ic">😇</div><span>Lievelingstegenstander</span><b>${esc(l.naam)}</b><span>${l.w}× gewonnen · legs ${l.lw}-${l.ll}</span></div>` : ''}
+        ${a ? `<div class="kaart rood in d2 links"><div class="ic">😈</div><span>Aartsvijand</span><b>${esc(a.naam)}</b><span>${a.v}× verloren · legs ${a.lw}-${a.ll}</span></div>` : ''}
+        ${l ? `<div class="kaart groen in d3 rechts"><div class="ic">😇</div><span>Lievelingstegenstander</span><b>${esc(l.naam)}</b><span>${l.w}× gewonnen · legs ${l.lw}-${l.ll}</span></div>` : ''}
       </div>
       <p class="sub in d4">${a ? `Na de kerst krijg je revanche op ${esc(voornaam(a.naam))}?` : 'Niemand kreeg je dit seizoen nog klein!'}</p>
     </div>`);
@@ -380,7 +419,7 @@ function bouwDias(d){
       const vp = t.vroeg_w/t.vroeg_n, lp = t.laat_w/t.laat_n;
       vorm = Math.abs(vp-lp) < .15 ? 'Vroeg of laat: jij bent even scherp.' : vp > lp ? 'Je bent vóór 21:00 het gevaarlijkst. ☀️' : 'Je wordt beter naarmate de avond vordert. 🌙';
     }
-    dias.push(`<div class="dia midden">
+    dias.push(`<div class="dia midden fx-draai band">
       <span class="label in">Jouw speeltijd</span>
       <div class="persona in d1 pop">${ic}</div>
       <div class="kop in d2"><em>${type}</em></div>
@@ -394,7 +433,7 @@ function bouwDias(d){
 
   // 11 De club
   if (d.club){
-    dias.push(`<div class="dia">
+    dias.push(`<div class="dia fx-zoomuit band-goud">
       <span class="label goud in">De Kaale Bull</span>
       <div class="kop in d1">Samen gooiden we</div>
       <div class="groot in d2 pop" style="font-size:4.6rem">${teller(d.club.darts)}</div>
@@ -404,7 +443,7 @@ function bouwDias(d){
   }
 
   // 12 Eindkaart
-  dias.push(`<div class="dia">
+  dias.push(`<div class="dia fx-kaart">
     <span class="label goud in">Jouw seizoen tot nu toe</span>
     <div class="eind in d1">
       <h3>${esc(d.speler)}</h3>
@@ -422,64 +461,57 @@ function bouwDias(d){
     <p class="sub in d2">Fijne feestdagen! We zien je weer op ${EDITIE.volgende}. 🎄🎯</p>
     <div class="knoppen in d3">
       <button class="knop" id="deel">Deel met de club</button>
-      <button class="knop stil" id="opnieuw">Nog een keer</button>
+      <button class="knop stil" id="opnieuw">Terug naar boven</button>
       <button class="knop stil" id="naarAppEind">Terug naar de app</button>
     </div>
   </div>`);
   return dias;
 }
 
-// ── Verhaal afspelen ──
-let IDX = 0, TIMER = null, DUUR = 7000, PAUZE = false;
+// ── Verhaal: één lange scrollpagina, elk blok met een eigen overgang ──
 function toonVerhaal(d){
   document.body.classList.toggle('ere', d.divisie === 'Eredivisie');
+  document.body.classList.add('scrol');
   const dias = bouwDias(d);
-  $('#app').innerHTML = `<div class="frame" id="frame">
-    <div class="balkjes">${dias.map(()=>'<span><b></b></span>').join('')}</div>
+  $('#app').innerHTML = `<div class="voortgang"><b id="voortgang"></b></div>
     <div class="kopbalk"><span class="live">Kaale Bull Wrapped</span><span class="kop-knoppen"><button class="sluit" id="sluit" aria-label="Andere speler">⋯</button><button class="sluit" id="naarApp" aria-label="Terug naar de app">✕</button></span></div>
-    ${dias.join('')}
-    <div class="tik"><div id="terug"></div><div id="verder"></div></div>
-  </div>`;
-  $('#terug').onclick = () => ga(IDX-1);
-  $('#verder').onclick = () => ga(IDX+1);
-  $('#sluit').onclick = e => { e.stopPropagation(); kiesScherm(); };
-  $('#naarApp').onclick = e => { e.stopPropagation(); location.href = './'; };
-  const frame = $('#frame');
-  // ingedrukt houden = pauze (zoals bij stories)
-  let houdT;
-  frame.addEventListener('pointerdown', () => { houdT = setTimeout(()=>{ PAUZE=true; frame.classList.add('pauze'); clearTimeout(TIMER); }, 250); });
-  const los = () => { clearTimeout(houdT); if (PAUZE){ PAUZE=false; frame.classList.remove('pauze'); plan(); } };
-  frame.addEventListener('pointerup', e => { if (PAUZE){ e.stopPropagation(); los(); } });
-  frame.addEventListener('pointercancel', los);
-  document.addEventListener('keydown', e => { if (e.key==='ArrowRight') ga(IDX+1); if (e.key==='ArrowLeft') ga(IDX-1); });
-  // knoppen op de eindkaart
-  frame.addEventListener('click', e => {
-    if (e.target.id === 'deel'){ e.stopPropagation(); deel(d); }
-    if (e.target.id === 'opnieuw'){ e.stopPropagation(); ga(0); }
-    if (e.target.id === 'naarAppEind'){ e.stopPropagation(); location.href = './'; }
-  }, true);
-  ga(0);
-}
-function ga(i){
-  const dias = document.querySelectorAll('.dia');
-  if (i < 0) i = 0;
-  if (i >= dias.length) return;
-  IDX = i;
-  dias.forEach((el,k) => el.classList.toggle('actief', k===i));
-  document.querySelectorAll('.balkjes span').forEach((el,k) => {
-    el.classList.remove('nu','klaar'); void el.offsetWidth;
-    if (k < i) el.classList.add('klaar'); else if (k === i) el.classList.add('nu');
-  });
-  const laatste = i === dias.length-1;
-  $('#verder').style.pointerEvents = laatste ? 'none' : '';
-  animeer(dias[i]);
-  plan();
-}
-function plan(){
-  clearTimeout(TIMER);
-  const dias = document.querySelectorAll('.dia');
-  if (IDX < dias.length-1 && !PAUZE) TIMER = setTimeout(()=>ga(IDX+1), DUUR);
-  document.documentElement.style.setProperty('--duur', DUUR+'ms');
+    <main class="verhaal" id="verhaal">${dias.map((x,i)=> (i ? `<div class="scheiding" aria-hidden="true"><i></i><i></i></div>` : '') + x).join('')}</main>`;
+  window.scrollTo(0,0);
+  $('#sluit').onclick = () => { document.body.classList.remove('scrol'); kiesScherm(); window.scrollTo(0,0); };
+  $('#naarApp').onclick = () => { location.href = './'; };
+  $('#deel').onclick = () => deel(d);
+  $('#opnieuw').onclick = () => window.scrollTo({ top:0, behavior:'smooth' });
+  $('#naarAppEind').onclick = () => { location.href = './'; };
+
+  const secties = [...document.querySelectorAll('.dia')];
+  const zonderAnimatie = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const io = new IntersectionObserver(items => items.forEach(it => {
+    if (it.isIntersecting && !it.target.classList.contains('actief')){ it.target.classList.add('actief'); animeer(it.target); }
+  }), { threshold: 0.3 });
+  secties.forEach(el => io.observe(el));
+
+  // scroll-gekoppelde effecten: voortgangsbalk, parallax, scheidingsbanen
+  const scheidingen = [...document.querySelectorAll('.scheiding')];
+  let bezig = false;
+  const update = () => {
+    bezig = false;
+    const h = innerHeight, max = document.documentElement.scrollHeight - h;
+    $('#voortgang').style.width = (max > 0 ? scrollY / max * 100 : 0) + '%';
+    if (zonderAnimatie) return;
+    secties.forEach(el => {
+      const r = el.getBoundingClientRect();
+      const p = Math.max(-1, Math.min(1, (r.top + r.height/2 - h/2) / h)); // 0 = midden in beeld
+      el.style.setProperty('--p', p.toFixed(3));
+    });
+    scheidingen.forEach(el => {
+      const r = el.getBoundingClientRect();
+      const p = Math.max(0, Math.min(1, 1 - (r.top - h*0.15) / (h*0.75)));
+      el.style.setProperty('--s', p.toFixed(3));
+    });
+  };
+  addEventListener('scroll', () => { if (!bezig){ bezig = true; requestAnimationFrame(update); } }, { passive:true });
+  addEventListener('resize', update);
+  update();
 }
 function animeer(dia){
   dia.querySelectorAll('.tel').forEach(el => {
