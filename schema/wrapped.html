@@ -20,7 +20,7 @@
   --kop:'Oswald','Impact','Arial Narrow',sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-html,body{min-height:100%;background:var(--bg);color:var(--tekst);font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:hidden;}
+html,body{min-height:100%;background:var(--bg);color:var(--tekst);font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:clip;}
 body.ere{--accent:var(--ere);}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;}
 
@@ -61,11 +61,17 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;}
 .dia .groot,.dia .persona{transform:translateY(calc(var(--p) * 60px));}
 .dia .kop{transform:translateX(calc(var(--p) * -14px));}
 
-/* scheiding tussen blokken: twee schuine banen die meeschuiven met het scrollen */
-.scheiding{position:relative;height:70px;overflow:hidden;--s:0;margin:0 -22px;}
-.scheiding i{position:absolute;left:-10%;right:-10%;height:10px;top:24px;background:var(--accent);
-  transform:skewY(-5deg) scaleX(var(--s));transform-origin:left center;}
-.scheiding i:last-child{top:40px;height:4px;background:var(--goud);transform-origin:right center;}
+/* automatische stop per blok */
+html.snap{scroll-snap-type:y mandatory;}
+html.snap .dia{scroll-snap-align:start;scroll-snap-stop:always;}
+
+/* overgang: twee schuine banen vegen over het scherm zodra een blok in beeld komt */
+.veeg{position:absolute;left:-22px;right:-22px;top:calc(env(safe-area-inset-top) + 46px);height:40px;pointer-events:none;overflow:hidden;}
+.veeg i{position:absolute;left:-10%;right:-10%;height:10px;top:10px;background:var(--accent);transform:skewY(-5deg) scaleX(0);transform-origin:left center;}
+.veeg i:last-child{top:26px;height:4px;background:var(--goud);transform-origin:right center;}
+.dia.actief .veeg i{animation:veeg 1.1s cubic-bezier(.7,0,.2,1) both;}
+.dia.actief .veeg i:last-child{animation-delay:.12s;}
+@keyframes veeg{0%{transform:skewY(-5deg) scaleX(0);opacity:1}55%{transform:skewY(-5deg) scaleX(1);opacity:1}100%{transform:skewY(-5deg) scaleX(1);opacity:0}}
 
 /* elementen wachten tot hun blok in beeld komt */
 .dia .in{opacity:0;}
@@ -475,9 +481,11 @@ function toonVerhaal(d){
   const dias = bouwDias(d);
   $('#app').innerHTML = `<div class="voortgang"><b id="voortgang"></b></div>
     <div class="kopbalk"><span class="live">Kaale Bull Wrapped</span><span class="kop-knoppen"><button class="sluit" id="sluit" aria-label="Andere speler">⋯</button><button class="sluit" id="naarApp" aria-label="Terug naar de app">✕</button></span></div>
-    <main class="verhaal" id="verhaal">${dias.map((x,i)=> (i ? `<div class="scheiding" aria-hidden="true"><i></i><i></i></div>` : '') + x).join('')}</main>`;
+    <main class="verhaal" id="verhaal">${dias.join('')}</main>`;
+  document.documentElement.classList.add('snap');
+  document.querySelectorAll('.dia').forEach((el,i) => { if (i) el.insertAdjacentHTML('afterbegin','<div class="veeg" aria-hidden="true"><i></i><i></i></div>'); });
   window.scrollTo(0,0);
-  $('#sluit').onclick = () => { document.body.classList.remove('scrol'); kiesScherm(); window.scrollTo(0,0); };
+  $('#sluit').onclick = () => { document.body.classList.remove('scrol'); document.documentElement.classList.remove('snap'); kiesScherm(); window.scrollTo(0,0); };
   $('#naarApp').onclick = () => { location.href = './'; };
   $('#deel').onclick = () => deel(d);
   $('#opnieuw').onclick = () => window.scrollTo({ top:0, behavior:'smooth' });
@@ -490,8 +498,7 @@ function toonVerhaal(d){
   }), { threshold: 0.3 });
   secties.forEach(el => io.observe(el));
 
-  // scroll-gekoppelde effecten: voortgangsbalk, parallax, scheidingsbanen
-  const scheidingen = [...document.querySelectorAll('.scheiding')];
+  // scroll-gekoppelde effecten: voortgangsbalk en parallax
   let bezig = false;
   const update = () => {
     bezig = false;
@@ -502,11 +509,6 @@ function toonVerhaal(d){
       const r = el.getBoundingClientRect();
       const p = Math.max(-1, Math.min(1, (r.top + r.height/2 - h/2) / h)); // 0 = midden in beeld
       el.style.setProperty('--p', p.toFixed(3));
-    });
-    scheidingen.forEach(el => {
-      const r = el.getBoundingClientRect();
-      const p = Math.max(0, Math.min(1, 1 - (r.top - h*0.15) / (h*0.75)));
-      el.style.setProperty('--s', p.toFixed(3));
     });
   };
   addEventListener('scroll', () => { if (!bezig){ bezig = true; requestAnimationFrame(update); } }, { passive:true });
