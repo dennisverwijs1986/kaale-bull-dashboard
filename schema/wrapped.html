@@ -292,6 +292,16 @@ html.snap .dia{scroll-snap-align:start;scroll-snap-stop:always;}
 .schijf .boem.toon{animation:boem 1.4s ease-out;}
 @keyframes boem{0%{opacity:0;transform:translate(-50%,20px) scale(.4)}25%{opacity:1;transform:translate(-50%,-30px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-90px) scale(1)}}
 
+.voorspel{display:flex;flex-direction:column;gap:12px;}
+.voorspel label{display:flex;flex-direction:column;gap:6px;}
+.voorspel label span{font-family:var(--kop);text-transform:uppercase;letter-spacing:.06em;font-size:.85rem;color:var(--muted);}
+.voorspel select{appearance:none;-webkit-appearance:none;font:inherit;font-size:1rem;color:#fff;background:var(--paneel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23fcd34d' stroke-width='2' fill='none'/%3E%3C/svg%3E") right 14px center no-repeat;
+  border:1px solid var(--rand);border-left:4px solid var(--accent);padding:12px 36px 12px 12px;border-radius:0;}
+.voorspel select:focus{outline:none;border-color:var(--goud);}
+.voorspel .knop{align-self:center;margin-top:4px;}
+.vmelding{min-height:1.3em;text-align:center;font-size:.95rem;color:var(--goud);}
+.vmelding.fout{color:var(--rood);}
+
 /* kiezen / wachten */
 .scherm{position:relative;z-index:6;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:30px 22px;max-width:480px;margin:0 auto;}
 .zoek{width:100%;padding:14px;background:var(--paneel);border:1px solid var(--rand);color:#fff;font-size:1rem;outline:none;}
@@ -340,6 +350,12 @@ async function haalWrapped(naam){
   if (!r.ok) throw new Error('Ophalen mislukt');
   return r.json();
 }
+async function rpc(fn, args){
+  try{
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method:'POST', headers:HDR, body: JSON.stringify({ p_seizoen:EDITIE.seizoen, ...args }) });
+    return r.ok ? await r.json() : null;
+  }catch(e){ return null; }
+}
 async function haalExtra(naam){
   try{
     const r = await fetch(`${SB_URL}/rest/v1/rpc/wrapped_extra`, { method:'POST', headers:HDR,
@@ -365,10 +381,13 @@ async function haalSpelers(){
 async function laadVoor(naam){
   $('#app').innerHTML = `<div class="scherm"><p class="sub">Je seizoen wordt opgewarmd… 🎯</p></div>`;
   try{
-    const [d, x] = await Promise.all([haalWrapped(naam), haalExtra(naam)]);
-    if (d) d.x = x || {};
+    const eigen = lezen('kb_schema_ik');
+    const [d, x, sp, vs] = await Promise.all([haalWrapped(naam), haalExtra(naam), rpc('wrapped_spelers', {}), rpc('wrapped_mijn_voorspelling', { p_speler:naam })]);
+    if (d){ d.x = x || {}; d.spelers = sp; d.voorspelling = vs;
+      // in proefmodus alleen opslaan voor je eigen naam, zodat je niet namens een ander voorspelt
+      d.magOpslaan = !PREVIEW || eigen === naam; }
     if (!d) return kiesScherm(`Voor <b>${esc(naam)}</b> zijn nog geen legs gevonden. Kies je naam:`);
-    opslaan('kb_schema_ik', naam);
+    if (!PREVIEW) opslaan('kb_schema_ik', naam);
     toonVerhaal(d);
   }catch(e){
     $('#app').innerHTML = `<div class="scherm"><span class="label rood">Storing</span><p class="sub">Het lukte niet om je overzicht op te halen. Probeer het zo nog eens.</p>
@@ -708,6 +727,26 @@ function bouwDias(d){
     </div>`);
   }
 
+  // 11b Voorspelling
+  if (d.spelers?.ere && d.spelers?.eerste){
+    const vs = d.voorspelling || {};
+    const keuze = (id, lijst, waarde, leeg) => `<select id="${id}"><option value="">${leeg}</option>${lijst.map(n=>`<option${n===waarde?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
+    dias.push(`<div class="dia fx-rechts band">
+      <span class="label in">Jouw voorspelling</span>
+      <div class="kop in d1">Wie pakt<br>de <em>titel</em>?</div>
+      <p class="sub in d2">Na de kerst gaat het erom spannen. Hoe denk jij dat het seizoen afloopt?</p>
+      <div class="voorspel in d3" id="voorspel">
+        <label><span>🏆 Kampioen Eredivisie</span>${keuze('vKampEre', d.spelers.ere, vs.kampioen_ere, 'Kies een speler')}</label>
+        <label><span>🏆 Kampioen Eerste Divisie</span>${keuze('vKampEerste', d.spelers.eerste, vs.kampioen_eerste, 'Kies een speler')}</label>
+        <label><span>⬆️ Promoveren rechtstreeks (nr. 1 en 2)</span>
+          ${keuze('vPromo1', d.spelers.eerste, vs.promo_1, 'Eerste promovendus')}
+          ${keuze('vPromo2', d.spelers.eerste, vs.promo_2, 'Tweede promovendus')}</label>
+        <button class="knop" id="vOpslaan">${vs.speler ? 'Wijzig voorspelling' : 'Leg vast'}</button>
+        <div class="vmelding" id="vMelding">${vs.speler ? 'Je voorspelling staat vast ✓ Aanpassen kan tot 14 januari.' : ''}</div>
+      </div>
+    </div>`);
+  }
+
   // 12 Eindkaart
   dias.push(`<div class="dia fx-kaart">
     <span class="label goud in">Jouw seizoen tot nu toe</span>
@@ -824,6 +863,29 @@ function koppelInteractie(d){
       $('#gokUitslag').innerHTML = `Je zat er <b>${fmtGem(diff)}</b> naast. ${oordeel}`;
       $('#gokTerug').innerHTML = `Jij gokte ${g.toFixed(1).replace('.',',')}. ${oordeel}`;
       setTimeout(() => { const v = $('#raad').closest('.dia').nextElementSibling; if (v) v.scrollIntoView({ behavior:'smooth' }); }, 1600);
+    };
+  }
+
+  // voorspelling vastleggen
+  const vKnop = $('#vOpslaan');
+  if (vKnop){
+    vKnop.onclick = async () => {
+      const m = $('#vMelding'); m.classList.remove('fout');
+      const w = id => $('#'+id).value;
+      const k = { e:w('vKampEre'), f:w('vKampEerste'), p1:w('vPromo1'), p2:w('vPromo2') };
+      if (!k.e || !k.f || !k.p1 || !k.p2){ m.classList.add('fout'); m.textContent = 'Vul alle vier de keuzes in.'; return; }
+      if (k.p1 === k.p2){ m.classList.add('fout'); m.textContent = 'Kies twee verschillende promovendi.'; return; }
+      if (!d.magOpslaan){ m.textContent = 'Proefmodus: niet opgeslagen (alleen voor je eigen naam).'; return; }
+      vKnop.disabled = true; vKnop.textContent = 'Bezig…';
+      try{
+        const r = await fetch(`${SB_URL}/rest/v1/rpc/wrapped_voorspel`, { method:'POST', headers:HDR, body: JSON.stringify({
+          p_speler:d.speler, p_kampioen_ere:k.e, p_kampioen_eerste:k.f, p_promo_1:k.p1, p_promo_2:k.p2, p_seizoen:EDITIE.seizoen }) });
+        if (!r.ok){ const t = await r.json().catch(()=>({})); throw new Error(t.message || 'Opslaan mislukt'); }
+        m.textContent = 'Vastgelegd ✓ Aanpassen kan tot 14 januari. Eind april weten we wie gelijk had! 🎯';
+        vKnop.textContent = 'Wijzig voorspelling';
+        if (navigator.vibrate) navigator.vibrate(30);
+      }catch(e){ m.classList.add('fout'); m.textContent = e.message; vKnop.textContent = 'Leg vast'; }
+      vKnop.disabled = false;
     };
   }
 
