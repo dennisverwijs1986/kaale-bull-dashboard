@@ -36,6 +36,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;}
 .studio::after{content:"";position:absolute;inset:0;
   background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);pointer-events:none;}
 
+/* ── Clublogo als watermerk: draait langzaam mee met het scrollen ── */
+.watermerk{position:fixed;left:50%;top:50%;width:min(125vw,640px);aspect-ratio:1;z-index:0;pointer-events:none;
+  background:url(icons/logo-wit.png) center/contain no-repeat;opacity:.055;
+  transform:translate(-50%,-50%) rotate(calc(var(--draai,0) * 1deg));}
+
 /* ── Scrollpagina ── */
 .app{position:relative;z-index:1;min-height:100%;}
 .voortgang{position:fixed;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,.12);z-index:20;}
@@ -43,9 +48,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;}
 .kopbalk{position:fixed;top:0;left:0;right:0;z-index:19;display:flex;align-items:center;justify-content:space-between;
   padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;background:linear-gradient(180deg,rgba(7,11,20,.92),rgba(7,11,20,0));
   font-family:var(--kop);letter-spacing:.12em;font-size:.72rem;text-transform:uppercase;color:var(--muted);}
-.kopbalk .live{display:flex;align-items:center;gap:6px;color:#fff;}
-.kopbalk .live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--rood);box-shadow:0 0 8px var(--rood);animation:knipper 1.4s infinite;}
-@keyframes knipper{50%{opacity:.3}}
+.kopbalk .live{display:flex;align-items:center;gap:8px;color:#fff;}
+.kopbalk .live img{width:24px;height:24px;}
 .kopbalk .kop-knoppen{display:flex;gap:4px;}
 .kopbalk .sluit{font-size:1.3rem;line-height:1;color:#fff;padding:4px 8px;}
 .verhaal{max-width:480px;margin:0 auto;}
@@ -172,7 +176,8 @@ html.snap .dia{scroll-snap-align:start;scroll-snap-stop:always;}
 
 /* eindkaart */
 .eind{background:linear-gradient(160deg,var(--paneel),#0a1122);border:1px solid var(--rand);padding:18px;position:relative;overflow:hidden;}
-.eind::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;border:16px solid color-mix(in srgb,var(--accent) 40%,transparent);}
+.eind::after{content:"";position:absolute;right:-46px;top:-46px;width:170px;height:170px;background:url(icons/logo-wit.png) center/contain no-repeat;opacity:.16;transform:rotate(-12deg);}
+.eind > *{position:relative;z-index:1;}
 .eind h3{font-family:var(--kop);text-transform:uppercase;font-size:1.5rem;line-height:1.05;}
 .eind .regels{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:14px;}
 .eind .regels div span{display:block;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;}
@@ -235,6 +240,7 @@ html.snap .dia{scroll-snap-align:start;scroll-snap-stop:always;}
 </head>
 <body>
 <div class="studio"><i></i><i></i><i></i></div>
+<div class="watermerk" id="watermerk" aria-hidden="true"></div>
 <div class="app" id="app"><div class="scherm"><p class="sub">Laden…</p></div></div>
 
 <script>
@@ -659,7 +665,7 @@ function toonVerhaal(d){
   document.body.classList.add('scrol');
   const dias = bouwDias(d);
   $('#app').innerHTML = `<div class="voortgang"><b id="voortgang"></b></div>
-    <div class="kopbalk"><span class="live">Kaale Bull Wrapped</span><span class="kop-knoppen"><button class="sluit" id="sluit" aria-label="Andere speler">⋯</button><button class="sluit" id="naarApp" aria-label="Terug naar de app">✕</button></span></div>
+    <div class="kopbalk"><span class="live"><img src="icons/logo-wit.png" alt="">Kaale Bull Wrapped</span><span class="kop-knoppen"><button class="sluit" id="sluit" aria-label="Andere speler">⋯</button><button class="sluit" id="naarApp" aria-label="Terug naar de app">✕</button></span></div>
     <main class="verhaal" id="verhaal">${dias.join('')}</main>`;
   document.documentElement.classList.add('snap');
   document.querySelectorAll('.dia').forEach((el,i) => { if (i) el.insertAdjacentHTML('afterbegin','<div class="veeg" aria-hidden="true"><i></i><i></i></div>'); });
@@ -683,6 +689,7 @@ function toonVerhaal(d){
     bezig = false;
     const h = innerHeight, max = document.documentElement.scrollHeight - h;
     $('#voortgang').style.width = (max > 0 ? scrollY / max * 100 : 0) + '%';
+    $('#watermerk').style.setProperty('--draai', (scrollY / h * 18).toFixed(1));
     if (zonderAnimatie) return;
     secties.forEach(el => {
       const r = el.getBoundingClientRect();
