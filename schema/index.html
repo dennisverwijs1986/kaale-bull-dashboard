@@ -155,6 +155,8 @@ main{padding:12px 16px;max-width:640px;margin:0 auto;}
 .avond-titel{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:6px 0 10px;}
 .avond-titel h2{margin:0;font-size:1.15rem;}
 .avond-titel .teller{font-size:.8rem;color:var(--muted);}
+.avond-wl{margin:-4px 0 12px;font-size:.9rem;color:var(--muted);}
+.avond-wl b{color:var(--text);}
 
 /* ── TIJDSLOT ── */
 .slot{margin-bottom:14px;}
@@ -798,6 +800,7 @@ const BORDEN=[1,2,3,4];
 let bezig=false;
 async function laad(){
   if (bezig) return; bezig=true;
+  laadWl();
   try{
     const inst = await sbGet('instellingen','select=sleutel,waarde&sleutel=in.(planning_kantel_dag,app_mededeling_tekst,app_mededeling_actief,push_zichtbaar_voor)');
     const I = Object.fromEntries(inst.map(r=>[r.sleutel, r.waarde]));
@@ -1025,6 +1028,24 @@ function centreerInRij(knop){
   rij.scrollLeft += (k.left + k.width/2) - (r.left + r.width/2);
 }
 
+// Wedstrijdleiding per avond (uit het WL-rooster, alleen voornamen). Hooguit eens per 5 minuten ophalen.
+let wlTijd=0;
+try{ S.wl=JSON.parse(lezen('kb_schema_wl')||'{}')||{}; }catch(e){ S.wl={}; }
+async function laadWl(){
+  if (Date.now()-wlTijd < 5*60000) return;
+  wlTijd=Date.now();
+  try{
+    const nieuw=JSON.stringify(Object.fromEntries((await sbGet('rpc/wl_per_avond','order=datum.asc')).map(r=>[r.datum, r.namen])));
+    if (nieuw===JSON.stringify(S.wl)) return;
+    S.wl=JSON.parse(nieuw); opslaan('kb_schema_wl', nieuw);
+    if (S.geladen && S.view==='alles') renderAlles();
+  }catch(e){ wlTijd=0; }
+}
+function wlHtml(datum){
+  const n=S.wl[datum]||[];
+  if (!n.length) return '';
+  return `<p class="avond-wl">📋 Wedstrijdleiding: <b>${esc(n.length>1 ? n.slice(0,-1).join(', ')+' en '+n[n.length-1] : n[0])}</b></p>`;
+}
 function avondenLijst(){ return [...new Set(S.rijen.map(w=>w.datum))]; }
 
 function renderAlles(){
@@ -1076,6 +1097,7 @@ function renderAlles(){
     <div class="avonden" id="avonden">${chips}</div>
     <div class="avond-titel"><h2>${S.gekozenAvond<vd ? 'Uitslagen van '+esc(titel) : esc(titel.charAt(0).toUpperCase()+titel.slice(1))}</h2>
       <span class="teller">${rijen.length} wedstrijden${open<rijen.length && open ? ` · ${open} open` : ''}</span></div>
+    ${wlHtml(S.gekozenAvond)}
     ${slots}`;
   koppelSchemaSeg(el);
 
