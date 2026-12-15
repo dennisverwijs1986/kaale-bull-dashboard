@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wie heeft er wedstrijdleiding? · De Kaale Bull</title>
+<meta name="description" content="Zie in één oogopslag wie er wedstrijdleiding heeft bij De Kaale Bull.">
+<meta name="theme-color" content="#0f1520">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root { --vlak:#0f1520; --op:#f8fafc; --zacht:#b6c2d4; --lijn:rgba(255,255,255,.18); }
+  body.vanavond { --vlak:#0b6b4c; --zacht:#c3ead9; }
+  body.leeg { --vlak:#a33a12; --zacht:#ffdcc9; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--vlak); color:var(--op); font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; line-height:1.4; }
+  main { max-width:760px; margin:0 auto; padding:0 20px 48px; }
+  .antwoord { min-height:72vh; min-height:72svh; display:flex; flex-direction:column; justify-content:center; padding:32px 0; }
+  .vraag { font-size:1.1rem; color:var(--zacht); margin:0 0 14px; }
+  h1 { font-size:clamp(2.9rem,15vw,7rem); line-height:.98; letter-spacing:-.035em; font-weight:900; margin:0; overflow-wrap:anywhere; text-wrap:balance; }
+  h1 span { display:block; }
+  .wanneer { font-size:1.3rem; font-weight:700; margin:22px 0 0; }
+  .noot { color:var(--zacht); margin:4px 0 0; }
+  h2 { font-size:1.3rem; margin:0 0 12px; }
+  section { border-top:1px solid var(--lijn); padding:26px 0; }
+  .namen { display:flex; flex-wrap:wrap; gap:8px; }
+  button, .knop { font:inherit; font-weight:700; min-height:44px; padding:9px 16px; border-radius:8px; border:1px solid var(--lijn); background:transparent; color:inherit; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; }
+  button[aria-pressed=true] { background:var(--op); color:#0f1520; border-color:var(--op); }
+  button:focus-visible, a:focus-visible { outline:3px solid #fbbf24; outline-offset:2px; }
+  .mijn { margin-top:20px; }
+  .mijn p { margin:0 0 12px; }
+  .mijn .groot { font-size:1.5rem; font-weight:800; line-height:1.25; }
+  .knoppen { display:flex; flex-wrap:wrap; gap:8px; }
+  ol { list-style:none; margin:0; padding:0; }
+  li { display:flex; gap:16px; padding:11px 0; border-bottom:1px solid var(--lijn); }
+  li:last-child { border:0; }
+  li time { flex:0 0 7em; color:var(--zacht); }
+  li.ik { font-weight:800; } li.ik time { color:inherit; }
+  li .open { color:var(--zacht); font-style:italic; }
+  footer { color:var(--zacht); font-size:.9rem; border-top:1px solid var(--lijn); padding-top:20px; }
+  footer a { color:inherit; }
+</style>
+</head>
+<body>
+<main id="app"><div class="antwoord"><p class="vraag">Even kijken…</p></div></main>
+<script>
+const FN='https://ctxurzqtglckairgbjno.supabase.co/functions/v1/wl-rooster';
+const DG=['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'], MD=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const utc=d=>{const[y,m,x]=d.split('-').map(Number);return new Date(Date.UTC(y,m-1,x));};
+const lang=d=>{const o=utc(d);return `${DG[o.getUTCDay()]} ${o.getUTCDate()} ${MD[o.getUTCMonth()]}`;};
+const kort=d=>{const o=utc(d);return `${DG[o.getUTCDay()].slice(0,2)} ${o.getUTCDate()} ${MD[o.getUTCMonth()].slice(0,3).replace('maa','mrt')}`;};
+const en=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' en '+a[a.length-1];
+const dagen=(a,b)=>Math.round((utc(b)-utc(a))/864e5);
+const over=n=>n===0?'vanavond':n===1?'morgen':n<14?`over ${n} dagen`:`over ${Math.round(n/7)} weken`;
+let D=null, ik=null; try{ik=localStorage.getItem('kb_wl_ik');}catch(e){}
+
+function kies(id){ ik=ik===id?null:id; try{ik?localStorage.setItem('kb_wl_ik',ik):localStorage.removeItem('kb_wl_ik');}catch(e){} toon(); }
+function toon(){
+  const naam=Object.fromEntries(D.team.map(t=>[t.id,t.naam])), wie=a=>a.personen.map(p=>naam[p]).filter(Boolean);
+  if(!naam[ik]) ik=null;
+  const a=D.avonden[0], n=a?wie(a):[], nu=a&&a.datum===D.vandaag;
+  document.body.className=a&&!n.length?'leeg':nu?'vanavond':'';
+  let h='<div class="antwoord">';
+  if(!a) h+='<p class="vraag">Wie heeft er wedstrijdleiding?</p><h1>Niemand</h1><p class="wanneer">Er staan geen speelavonden gepland.</p>';
+  else h+=`<p class="vraag">Wie heeft er ${nu?'vanavond':'de volgende speelavond'} wedstrijdleiding?</p>
+    <h1>${n.length?n.map((x,i)=>`<span>${esc(x)}${i<n.length-1?(i===n.length-2?' &amp;':','):''}</span>`).join(''):'Nog niet bekend'}</h1>
+    <p class="wanneer">${nu?'Vanavond':esc(lang(a.datum)[0].toUpperCase()+lang(a.datum).slice(1))}</p>
+    <p class="noot">${nu?'':over(dagen(D.vandaag,a.datum))+', '}eerste wedstrijd om ${esc(a.begin)}</p>`;
+  h+=`</div><section><h2>Wanneer ben ik?</h2><div class="namen">${D.team.map(t=>`<button aria-pressed="${t.id===ik}" data-id="${esc(t.id)}">${esc(t.naam)}</button>`).join('')}</div>`;
+  if(ik){
+    const m=D.avonden.filter(x=>x.personen.includes(ik)), f=FN+'?wl='+ik;
+    h+='<div class="mijn">'+(m.length?`<p class="groot">${esc(lang(m[0].datum)[0].toUpperCase()+lang(m[0].datum).slice(1))}, ${over(dagen(D.vandaag,m[0].datum))}</p>
+      <p>${(x=>x.length?'Samen met '+esc(en(x))+'.':'Er is nog geen collega ingevuld.')(m[0].personen.filter(p=>p!==ik).map(p=>naam[p]).filter(Boolean))} ${m.length>1?'Daarna: '+esc(en(m.slice(1).map(x=>kort(x.datum))))+'.':''}</p>`
+      :'<p class="groot">Je staat nog niet ingeroosterd.</p>')+
+      `<p class="noot" style="margin-bottom:10px">Zet je diensten in je agenda. Na een ruil past die zich vanzelf aan.</p><div class="knoppen"><a class="knop" href="${esc(f)}&open=1">Agenda op iPhone</a><a class="knop" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(f.replace('https://','webcal://'))}">Google Agenda</a></div></div>`;
+  }
+  h+=`</section>${D.avonden.length?`<section><h2>Het hele rooster</h2><ol>${D.avonden.map(x=>`<li class="${x.personen.includes(ik)?'ik':''}"><time datetime="${esc(x.datum)}">${esc(kort(x.datum))}</time><span>${wie(x).length?esc(en(wie(x))):'<span class="open">nog niet ingevuld</span>'}</span></li>`).join('')}</ol></section>`:''}
+    <footer>Ruilen? Regel het in de groepsapp en geef het door aan Dennis. <a href="rooster.html">Beheer</a></footer>`;
+  document.getElementById('app').innerHTML=h;
+  document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const id=b.dataset.id;kies(id);document.querySelector(`[data-id="${id}"]`)?.focus({preventScroll:true});});
+}
+async function laad(){
+  try{ const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:'{"actie":"publiek"}'}); if(!r.ok) throw 0; D=await r.json(); toon(); }
+  catch(e){ if(!D) document.getElementById('app').innerHTML='<div class="antwoord"><h1>Geen verbinding</h1><p class="wanneer">Het rooster kon niet laden.</p><p><button onclick="location.reload()">Opnieuw proberen</button></p></div>'; }
+}
+laad(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) laad(); });
+</script>
+</body>
+</html>
