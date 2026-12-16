@@ -40,6 +40,17 @@ button{cursor:pointer;background:none;border:none;}
 .icon-btn:active{background:var(--s3);}
 a.icon-btn{color:var(--text);text-decoration:none;}
 
+/* ── WL-ROOSTER ── */
+.wl-regel{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:9px 14px;margin-bottom:12px;text-align:left;
+  background:var(--s1);border:1px solid var(--border);border-radius:12px;}
+.wl-regel span{flex:1;min-width:0;} .wl-regel small{display:block;color:var(--muted);font-size:.75rem;}
+.wl-regel.leeg-wl{border-color:var(--orange);} .wl-regel i{font-style:normal;font-weight:700;font-size:.85rem;color:#93c5fd;}
+.wl-rooster{position:fixed;left:0;right:0;top:calc(56px + var(--top));bottom:calc(63px + var(--bot));z-index:25;background:var(--bg);display:flex;flex-direction:column;}
+.wl-rooster[hidden]{display:none;}
+.wl-rooster>div{display:flex;align-items:center;gap:12px;padding:6px 12px;border-bottom:1px solid var(--border);}
+.wl-rooster>div button{min-height:44px;padding:0 10px 0 4px;font-weight:700;color:#93c5fd;}
+.wl-rooster iframe{flex:1;width:100%;border:0;}
+
 /* ── BOTTOM NAV ── */
 .nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#080d16;border-top:1px solid var(--border);
   display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:var(--bot);}
@@ -358,6 +369,9 @@ details.bk-wacht summary{padding:12px;font-size:.85rem;font-weight:800;color:var
 </header>
 
 <main id="view"></main>
+<section class="wl-rooster" id="wlRooster" hidden aria-label="WL-rooster">
+  <div><button onclick="sluitRooster()">‹ Avond</button><b>WL-rooster</b></div>
+</section>
 
 <nav class="nav">
   <button data-v="avond"  onclick="naarView('avond')"><span class="ic">📅</span>Avond</button>
@@ -507,6 +521,9 @@ function heeftRustConflict(m){
 // ══════════════════════════════════════════
 //  DATA
 // ══════════════════════════════════════════
+// Wedstrijdleiding per avond (WL-rooster). null = (nog) niet opgehaald.
+let WLR=null;
+async function laadWlr(){ try{ WLR=Object.fromEntries((await sbGet('rpc/wl_per_avond')).map(r=>[r.datum, r.namen])); }catch(e){ console.warn('WL-rooster laden mislukt:', e); } }
 let laadBezig=false;
 async function laadData(stil){
   if(laadBezig) return; laadBezig=true;
@@ -521,7 +538,8 @@ async function laadData(stil){
       laadBeker(),
       sbGet('instellingen','sleutel=eq.planning_kantel_dag&select=waarde').catch(()=>[]),
       sbGet('wachtlijst','select=id,wedstrijd_id,datum,door,aangemaakt_op&order=aangemaakt_op.asc').catch(()=>[]),
-      laadLater()
+      laadLater(),
+      laadWlr()
     ]);
     WACHT = wachtRijen||[];
     wachtOpruimen();
@@ -765,10 +783,39 @@ async function plDoorvoeren(){
 //  VIEWS
 // ══════════════════════════════════════════
 function naarView(v){
+  if(S.view==='rooster' && !roosterDicht()) return;
   S.view=v;
+  $('#wlRooster').hidden=true; $('#view').hidden=false;
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('act',b.dataset.v===v));
   render(); window.scrollTo(0,0);
 }
+// ── WL-ROOSTER: zelfde beheerpagina als in het dashboard (rooster.html), binnen de app geopend ──
+function wlRegel(d){
+  if(!WLR) return '';
+  const n=WLR[d]||[], oud=d<vandaag();
+  if(oud && !n.length) return '';
+  const tekst=`<span><small>Wedstrijdleiding</small><b>${n.length ? esc(n.length>1 ? n.slice(0,-1).join(', ')+' en '+n[n.length-1] : n[0]) : 'Nog niemand ingevuld'}</b></span>`;
+  return oud ? `<div class="wl-regel">${tekst}</div>` : `<button class="wl-regel ${n.length?'':'leeg-wl'}" onclick="openRooster(${jsAttr(d)})">${tekst}<i>${n.length?'Aanpassen':'Invullen'} ›</i></button>`;
+}
+function openRooster(d){
+  S.view='rooster'; $('#view').hidden=true; $('#wlRooster').hidden=false;
+  const f=$('#wlRooster iframe');
+  if(f && f.contentWindow && f.contentWindow.openAvond) { f.contentWindow.openAvond(d); return; }
+  if(f) f.remove();
+  const n=document.createElement('iframe'); n.title='WL-rooster'; n.src=`rooster.html?app=1&datum=${encodeURIComponent(d)}&t=${Date.now()}`;
+  $('#wlRooster').appendChild(n);
+}
+// Rooster sluiten; false = gebruiker blijft (niet-opgeslagen wijzigingen)
+function roosterDicht(){
+  const f=$('#wlRooster iframe'); let open=false;
+  try{ open=!!(f && f.contentWindow.nietOpgeslagen && f.contentWindow.nietOpgeslagen()); }catch(e){}
+  if(open && !confirm('Je wijzigingen in het rooster zijn nog niet opgeslagen. Toch weg?')) return false;
+  if(f) f.remove();
+  return true;
+}
+function sluitRooster(){ naarView('avond'); }
+window.addEventListener('message', async e=>{ if(e.origin===location.origin && e.data && e.data.type==='wl-rooster'){ await laadWlr(); if(S.view==='avond') render(); } });
+
 function render(){
   const el=$('#view');
   if(!geladen){
@@ -835,6 +882,7 @@ function htmlAvond(){
 
   return `
     ${datumChips('avondDatums', d, 'kiesAvond', null, false)}
+    ${wlRegel(d)}
     ${wachtBanner(d)}
     ${d===vandaag() ? bordenHtml() : ''}
     <div class="stats">

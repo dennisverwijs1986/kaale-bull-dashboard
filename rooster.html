@@ -80,6 +80,8 @@
   .balk label { margin-left:auto; display:flex; gap:8px; align-items:center; font-size:.9rem; }
   .goed { background:rgba(16,185,129,.14); border:1px solid rgba(16,185,129,.5); color:#6ee7b7; border-radius:8px; padding:10px 12px; margin-bottom:14px; }
   header a { color:#93c5fd; }
+  .in-app header { display:none; }
+  .avond.gekozen { background:var(--s2); border-radius:8px; padding:11px 10px; margin:0 -10px; }
   :focus-visible { outline:2px solid var(--orange); outline-offset:2px; }
   @media (max-width:720px) {
     .avond { grid-template-columns:1fr auto; } .avond .namen { grid-column:1/-1; grid-row:2; }
@@ -110,6 +112,13 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const WD=['zo','ma','di','wo','do','vr','za'], MND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
 const kort=d=>{const[y,m,x]=d.split('-').map(Number),o=new Date(y,m-1,x);return `${WD[o.getDay()]} ${x} ${MND[m-1]}`;};
 let D=null, R={}, oud={}, team=[], teamVuil=false, mailen=true, bericht='', fout='', bezig=false;
+// In de WL-app (wl.html) opent deze pagina met ?app=1&datum=JJJJ-MM-DD: zonder kopbalk en meteen bij die avond
+const APP=new URLSearchParams(location.search).get('app')==='1';
+let gekozen=new URLSearchParams(location.search).get('datum')||'', springen=!!gekozen;
+if(APP) document.body.classList.add('in-app');
+const nietOpgeslagen=window.nietOpgeslagen=()=>!!D&&(teamVuil||gewijzigd().length>0);
+window.openAvond=d=>{ gekozen=d; springen=true; bericht=''; if(D&&nietOpgeslagen()){ toon(); spring(); } else laad(); };
+function spring(){ if(!springen) return; springen=false; document.querySelector('.avond.gekozen')?.scrollIntoView({block:'center'}); }
 const sleutel=a=>[...a].sort().join();
 const ww=()=>{try{return sessionStorage.getItem(WW_KEY)||localStorage.getItem(WW_KEY)||'';}catch(e){return '';}};
 async function post(b,w=ww()){
@@ -117,9 +126,9 @@ async function post(b,w=ww()){
   const d=await r.json().catch(()=>({})); if(!r.ok){const e=new Error(d.error||'Er ging iets mis.');e.status=r.status;throw e;} return d;
 }
 function naarLogin(t=''){ $('#app').hidden=true; $('#login').hidden=false; $('#loginFout').textContent=t; $('#ww').focus(); }
-async function inloggen(){ const w=$('#ww').value; if(!w) return; try{ zet(await post({actie:'beheer'},w)); try{sessionStorage.setItem(WW_KEY,w);}catch(e){} }catch(e){ naarLogin(e.status?e.message:'Geen verbinding.'); } }
-async function laad(){ if(!ww()) return naarLogin(); try{ zet(await post({actie:'beheer'})); }catch(e){ if(e.status===401){try{sessionStorage.removeItem(WW_KEY);}catch(x){} naarLogin('Log opnieuw in.');} else { $('#app').hidden=false; $('#app').innerHTML=`<div class="fout">${esc(e.status?e.message:'Geen verbinding.')}</div><button class="btn" onclick="laad()">Opnieuw proberen</button>`; } } }
-function zet(d){ D=d; R={}; oud={}; d.avonden.forEach(a=>{R[a.datum]=[...a.personen];oud[a.datum]=sleutel(a.personen);}); team=d.team.map(t=>({...t})); teamVuil=false; $('#login').hidden=true; $('#app').hidden=false; toon(); }
+async function inloggen(){ const w=$('#ww').value; if(!w) return; try{ zet(await post({actie:'beheer'},w)); try{sessionStorage.setItem(WW_KEY,w); if(APP) localStorage.setItem(WW_KEY,w);}catch(e){} }catch(e){ naarLogin(e.status?e.message:'Geen verbinding.'); } }
+async function laad(){ if(!ww()) return naarLogin(); try{ zet(await post({actie:'beheer'})); }catch(e){ if(e.status===401){try{sessionStorage.removeItem(WW_KEY);localStorage.removeItem(WW_KEY);}catch(x){} naarLogin('Log opnieuw in.');} else { $('#app').hidden=false; $('#app').innerHTML=`<div class="fout">${esc(e.status?e.message:'Geen verbinding.')}</div><button class="btn" onclick="laad()">Opnieuw proberen</button>`; } } }
+function zet(d){ D=d; R={}; oud={}; d.avonden.forEach(a=>{R[a.datum]=[...a.personen];oud[a.datum]=sleutel(a.personen);}); team=d.team.map(t=>({...t})); teamVuil=false; $('#login').hidden=true; $('#app').hidden=false; toon(); spring(); }
 const gewijzigd=()=>D.avonden.filter(a=>sleutel(R[a.datum])!==oud[a.datum]);
 const koppels=()=>{const k={};D.team.filter(t=>t.actief&&t.koppel).forEach(t=>(k[t.koppel]??=[]).push(t.id));return k;};
 const naam=id=>D.team.find(t=>t.id===id)?.naam||'?';
@@ -140,7 +149,7 @@ function toon(){
   <div class="panel"><h2>Speelavonden ${leeg?`<span class="tel">${leeg} leeg</span>`:''}</h2>
     <div class="noot">Tik namen aan of uit, of ruil twee avonden in één keer.</div>
     <div class="knoppen" style="margin-bottom:8px"><button class="btn" ${nk&&leeg?'':'disabled'} onclick="vul()">Vul lege avonden met de koppels om de beurt</button></div>
-    ${D.avonden.map(a=>`<div class="avond ${sleutel(R[a.datum])!==oud[a.datum]?'nieuw':''}"><div class="dat"><b>${kort(a.datum)}</b><small class="${R[a.datum].length?'':'leegte'}">${R[a.datum].length?a.wedstrijden+' wedstrijden':'nog leeg'}</small></div>
+    ${D.avonden.map(a=>`<div data-d="${a.datum}" class="avond ${a.datum===gekozen?'gekozen':''} ${sleutel(R[a.datum])!==oud[a.datum]?'nieuw':''}"><div class="dat"><b>${kort(a.datum)}</b><small class="${R[a.datum].length?'':'leegte'}">${R[a.datum].length?a.wedstrijden+' wedstrijden':'nog leeg'}</small></div>
       <div class="namen">${D.team.filter(t=>t.actief||R[a.datum].includes(t.id)).map(t=>`<button class="naam" aria-pressed="${R[a.datum].includes(t.id)}" onclick="wissel('${a.datum}','${t.id}')">${esc(t.naam)}</button>`).join('')}</div>
       <select aria-label="Ruil ${kort(a.datum)} met" onchange="ruil('${a.datum}',this.value)"><option value="">Ruil met…</option>${D.avonden.filter(b=>b!==a&&R[b.datum].length).map(b=>`<option value="${b.datum}">${kort(b.datum)}: ${esc(R[b.datum].map(naam).join(' + '))}</option>`).join('')}</select></div>`).join('')||'<div class="leeg">Er staan geen speelavonden gepland.</div>'}</div>
   ${w.length?`<div class="balk"><b>${w.length} ${w.length===1?'avond':'avonden'} gewijzigd</b><label><input type="checkbox" ${mailen?'checked':''} onchange="mailen=this.checked"> Mail de betrokkenen</label><button class="btn" onclick="zet(D)">Ongedaan maken</button><button class="btn pri" ${bezig?'disabled':''} onclick="opslaan()">${bezig?'Bezig…':'Rooster opslaan'}</button></div>`:''}`;
@@ -160,8 +169,9 @@ const teamOpslaan=()=>doe(async()=>{ const concept=R; await post({actie:'team_op
 const proef=id=>doe(async()=>{ await post({actie:'proefmail',id}); bericht=`Testmail verstuurd naar ${naam(id)}.`; });
 const opslaan=()=>doe(async()=>{ const t=team, v=teamVuil;
   const r=await post({actie:'rooster_opslaan',mail:mailen,avonden:gewijzigd().map(a=>({datum:a.datum,personen:R[a.datum]}))}); zet(await post({actie:'beheer'})); if(v){team=t;teamVuil=true;}
+  if(APP) parent.postMessage({type:'wl-rooster'},location.origin);
   bericht='Rooster opgeslagen.'+(r.gemaild.length?` Mail verstuurd naar ${r.gemaild.join(', ')}.`:'')+(r.zonder.length?` Geen mailadres bekend van ${r.zonder.join(', ')}.`:''); if(r.mislukt.length) fout=`De mail is niet aangekomen bij ${r.mislukt.join(', ')}. Geef het zelf even door.`; });
-addEventListener('beforeunload',e=>{ if(D&&(teamVuil||gewijzigd().length)) e.preventDefault(); });
+addEventListener('beforeunload',e=>{ if(nietOpgeslagen()) e.preventDefault(); });
 laad();
 </script>
 </body>
