@@ -13,7 +13,7 @@ import { esc, KLEUR, datumKort, datumLang, tekstRij, detailKaart, knop, mailHtml
 //    beheer               { wachtwoord }
 //    team_opslaan         { wachtwoord, team: [{id?, naam, email, koppel, actief}] }
 //    rooster_opslaan      { wachtwoord, avonden: [{datum, personen: [id]}], mail }
-//    herinneringen        (x-cron-secret) 7 dagen en 1 dag vooraf, vanaf 18:00 NL; { proef: true } verstuurt niets
+//    herinneringen        (x-cron-secret) de vrijdag ervoor en 1 dag vooraf, vanaf 18:00 NL; { proef: true } verstuurt niets
 //    proefmail            { wachtwoord, id }  voorbeeld van de herinnering naar het adres van deze persoon
 // ══════════════════════════════════════════════════════════════════════
 
@@ -24,7 +24,6 @@ const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { au
 const PAGINA = "https://dennisverwijs1986.github.io/kaale-bull-dashboard/wie-heeft-wl.html";
 const FEED = `${SB_URL}/functions/v1/wl-rooster`;
 const BYE = /vrije ronde/i;
-const VOORAF = [7, 1];          // dagen vóór de speelavond
 const HERINNER_UUR = 18;        // NL-tijd
 
 const cors = {
@@ -42,6 +41,11 @@ type Avond = { datum: string; personen: string[]; versie: number; begin: string;
 const vandaagNL = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" });
 const uurNL = () => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Amsterdam", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
 const plusDagen = (d: string, n: number) => { const [y, m, dd] = d.split("-").map(Number); return new Date(Date.UTC(y, m - 1, dd + n)).toISOString().slice(0, 10); };
+const isVrijdag = (d: string) => new Date(d + "T00:00:00Z").getUTCDay() === 5;
+/** Vandaag aan de beurt: op vrijdag de avonden van de komende 7 dagen (tijd om te ruilen), en altijd de avond van morgen. */
+type Soort = "vrijdag" | "1d";
+const teHerinneren = (vandaag: string, datum: string): Soort | null =>
+  datum === plusDagen(vandaag, 1) ? "1d" : isVrijdag(vandaag) && datum > vandaag && datum <= plusDagen(vandaag, 7) ? "vrijdag" : null;
 const enLijst = (a: string[]) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " en " + a[a.length - 1];
 
 const haalTeam = async () => ok(await sb.from("wl_team").select("id, naam, email, koppel, actief").order("naam")) as Wl[];
@@ -88,17 +92,19 @@ const agendaKnoppen = (id: string) => {
 };
 const samenMet = (a: Avond, ik: string, naam: Map<string, string>) => enLijst(a.personen.filter((p) => p !== ik).map((p) => naam.get(p)).filter(Boolean) as string[]);
 
-function herinnering(wl: Wl, a: Avond, dagen: number, naam: Map<string, string>) {
+function herinnering(wl: Wl, a: Avond, soort: Soort, naam: Map<string, string>) {
   const met = samenMet(a, wl.id, naam);
-  const wanneer = dagen === 1 ? "Morgen" : dagen === 7 ? "Volgende week" : "Binnenkort";
+  const wanneer = soort === "1d" ? "Morgen" : `Komende ${datumLang(a.datum).split(" ")[0]}`;
+  const ruil = soort === "1d" ? "Kun je onverhoopt niet? Laat het meteen weten in de groepsapp."
+    : "Kun je niet? Je hebt nog bijna een week om te ruilen. Regel het in de groepsapp en geef het door aan Dennis, dan past hij het rooster aan.";
   const kop = `${wanneer} heb jij wedstrijdleiding`;
   return {
     onderwerp: `${wanneer} heb jij wedstrijdleiding`, kop,
     rijen: tekstRij(`Hoi ${esc(wl.naam)},<br><br>${wanneer} ben jij aan de beurt voor de wedstrijdleiding.`) +
       detailKaart([["Wanneer", `<strong>${esc(datumLang(a.datum))}</strong>`], ["Eerste wedstrijd", esc(a.begin)], ["Samen met", met ? esc(met) : "nog niemand"]]) +
-      tekstRij(dagen === 1 ? "Kun je onverhoopt niet? Laat het meteen weten in de groepsapp." : "Kun je niet? Regel dan een ruil in de groepsapp en geef het door aan Dennis. Hij past het rooster aan.", "12px 24px 0 24px") +
+      tekstRij(ruil, "12px 24px 0 24px") +
       knop("Bekijk het rooster", PAGINA) + agendaKnoppen(wl.id),
-    tekst: `Hoi ${wl.naam},\n\n${wanneer} heb jij wedstrijdleiding: ${datumLang(a.datum)}, eerste wedstrijd ${a.begin}${met ? `, samen met ${met}` : ""}.\n\nRooster: ${PAGINA}`,
+    tekst: `Hoi ${wl.naam},\n\n${wanneer} heb jij wedstrijdleiding: ${datumLang(a.datum)}, eerste wedstrijd ${a.begin}${met ? `, samen met ${met}` : ""}.\n\n${ruil}\n\nRooster: ${PAGINA}`,
   };
 }
 
@@ -197,21 +203,21 @@ async function herinneringen(b: any) {
   const team = await haalTeam(), naam = new Map(team.map((t) => [t.id, t.naam]));
   const avonden = await haalAvonden(vandaag);
   const uit: any[] = [];
-  for (const dagen of VOORAF) {
-    const a = avonden.find((x) => x.datum === plusDagen(vandaag, dagen));
-    if (!a) continue;
-    const al = new Set((ok(await sb.from("wl_herinnering_log").select("wl_id").eq("datum", a.datum).eq("soort", `${dagen}d`)) as any[]).map((r) => r.wl_id));
+  for (const a of avonden) {
+    const soort = teHerinneren(vandaag, a.datum);
+    if (!soort) continue;
+    const al = new Set((ok(await sb.from("wl_herinnering_log").select("wl_id").eq("datum", a.datum).eq("soort", soort)) as any[]).map((r) => r.wl_id));
     for (const id of a.personen) {
       const wl = team.find((t) => t.id === id);
       if (!wl || !wl.actief || al.has(id)) continue;
-      const r: any = { naam: wl.naam, datum: a.datum, dagen };
+      const r: any = { naam: wl.naam, datum: a.datum, soort };
       uit.push(r);
       if (!wl.email) { r.status = "geen mailadres"; continue; }
       if (b.proef) { r.status = "proef"; continue; }
-      const m = herinnering(wl, a, dagen, naam);
+      const m = herinnering(wl, a, soort, naam);
       try {
         await stuur(wl.email, m.onderwerp, m.kop, m.rijen, m.tekst);
-        ok(await sb.from("wl_herinnering_log").insert({ datum: a.datum, wl_id: id, soort: `${dagen}d` }));
+        ok(await sb.from("wl_herinnering_log").insert({ datum: a.datum, wl_id: id, soort }));
         r.status = "verstuurd";
       } catch (e) { r.status = "mislukt: " + (e as Error).message; }
     }
@@ -225,7 +231,7 @@ async function proefmail(b: any) {
   const avonden = await haalAvonden(vandaagNL());
   const a = avonden.find((x) => x.personen.includes(wl.id)) || { ...avonden[0], personen: [wl.id] };
   if (!a.datum) throw new Fout("Er is geen komende speelavond.");
-  const m = herinnering(wl, a, 7, new Map(team.map((t) => [t.id, t.naam])));
+  const m = herinnering(wl, a, "vrijdag", new Map(team.map((t) => [t.id, t.naam])));
   await stuur(wl.email, `TEST: ${m.onderwerp}`, m.kop, tekstRij(`<strong>Dit is een testmail.</strong> Zo ziet de herinnering eruit.`, "16px 24px 0 24px") + m.rijen, "TEST\n\n" + m.tekst);
   return { ok: true };
 }
