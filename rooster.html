@@ -83,10 +83,19 @@
   .in-app header { display:none; }
   .avond.gekozen { background:var(--s2); border-radius:8px; padding:11px 10px; margin:0 -10px; }
   :focus-visible { outline:2px solid var(--orange); outline-offset:2px; }
+  .avond > *, .team .lid > * { min-width:0; }
+  select { width:100%; max-width:220px; text-overflow:ellipsis; }
+  .team .lid select { max-width:none; }
   @media (max-width:720px) {
-    .avond { grid-template-columns:1fr auto; } .avond .namen { grid-column:1/-1; grid-row:2; }
-    .team .lid { grid-template-columns:1fr 1fr; background:var(--s2); border-radius:8px; padding:10px; } .team .lid .mail { grid-column:1/-1; }
+    /* 16px: anders zoomt de iPhone in zodra je een veld aantikt */
+    select, .team input { font-size:max(1rem,16px); min-height:44px; }
+    main { padding-left:12px; padding-right:12px; } .panel { padding-left:12px; padding-right:12px; }
+    .avond { grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); } .avond .namen { grid-column:1/-1; grid-row:2; }
+    .avond select { max-width:none; }
+    .naam { min-height:40px; }
+    .team .lid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); background:var(--s2); border-radius:8px; padding:10px; } .team .lid .mail { grid-column:1/-1; }
     .team .lid input, .team .lid select { background:var(--s1); }
+    .balk { gap:10px; } .balk label { margin-left:0; width:100%; } .balk .btn { flex:1 1 0; min-height:44px; }
   }
 </style>
 </head>
