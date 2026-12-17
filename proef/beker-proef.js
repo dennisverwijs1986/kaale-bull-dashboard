@@ -14,6 +14,7 @@
 
   var K_STAAT = "beker_proef_staat";
   var K_WED = "beker_proef_wedstrijden";
+  var K_DEADLINES = "beker_proef_deadlines";
   var K_LOTING = "kaalebull-bekerloting-v1-proef"; // prefix van de lokale rad-voortgang in proef
   var SB_URL = "https://ctxurzqtglckairgbjno.supabase.co";
   var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN0eHVyenF0Z2xja2Fpcmdiam5vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkxMzExNjYsImV4cCI6MjA5NDcwNzE2Nn0.Ty3nNEyNfZVebxqXRS5RALM7JA5AdghIYAS6VjfFITQ";
@@ -47,9 +48,14 @@
     if(tabel === "beker_toernooi"){
       if(method === "GET"){
         var s = lees(K_STAAT, null);
-        return antwoord(s ? [{ id: "proef", seizoen: "proef", staat: s }] : []);
+        return antwoord(s ? [{ id: "proef", seizoen: "proef", staat: s, deadlines: lees(K_DEADLINES, {}) }] : []);
       }
-      if(method === "DELETE"){ try{ localStorage.removeItem(K_STAAT); }catch(e){} return antwoord([]); }
+      if(method === "DELETE"){ try{ localStorage.removeItem(K_STAAT); localStorage.removeItem(K_DEADLINES); }catch(e){} return antwoord([]); }
+      if(method === "PATCH"){
+        var dl = JSON.parse(init.body || "{}").deadlines || {};
+        schrijf(K_DEADLINES, dl);
+        return antwoord([{ id: "proef", deadlines: dl }]);
+      }
       var rows = JSON.parse(init.body || "[]");
       if(rows[0] && rows[0].staat) schrijf(K_STAAT, rows[0].staat);
       return antwoord(rows, 201);
@@ -104,7 +110,7 @@
   }
   function legeProef(){
     if(!confirm("De proef wordt helemaal leeggemaakt. Je begint opnieuw bij de loting van de voorronde. Doorgaan?")) return;
-    try{ localStorage.removeItem(K_STAAT); }catch(e){}
+    try{ localStorage.removeItem(K_STAAT); localStorage.removeItem(K_DEADLINES); }catch(e){}
     schrijf(K_WED, []);
     wisLotingVoortgang();
     location.href = "bekerloting.html";

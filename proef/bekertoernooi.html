@@ -176,6 +176,25 @@ details.fase-card[open] > summary{margin-bottom:12px;}
 .voortgang.totaal .titel{font-size:0.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
 .voortgang.totaal .balk{height:12px;}
 
+/* Uiterste speeldatum per ronde */
+.dl{display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:600;color:var(--orange);}
+.dl.klaar,.dl.leeg{color:var(--muted);font-weight:400;}
+.dl.verstreken{color:#ff9aa8;}
+details.fase-card > summary .dl{margin:4px 0 12px;}
+.dl-rij{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:9px 0;border-top:1px solid rgba(255,255,255,0.06);}
+.dl-rij .wie{flex:1 1 220px;min-width:0;font-size:0.88rem;font-weight:600;}
+.dl-rij .wie small{display:block;margin-top:2px;}
+.dl-veld{display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;color:var(--muted);}
+.dl-veld input{color-scheme:dark;background:var(--s3);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font:inherit;font-size:0.85rem;}
+.dl-veld .wis{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:7px 10px;font:inherit;font-size:0.78rem;cursor:pointer;}
+.dl-veld .wis:hover{color:var(--text);background:var(--s3);}
+.sync .uitstel{display:inline-block;margin-top:3px;background:transparent;border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 7px;font:inherit;font-size:0.68rem;cursor:pointer;}
+.sync .uitstel:hover{background:var(--s3);}
+.sync .uitstel.aan{border-color:var(--green);color:var(--green);}
+.dl-opslaan{display:flex;justify-content:flex-end;padding-top:10px;}
+.dl-opslaan[hidden]{display:none;}
+.sync .telaat{display:block;color:#ff9aa8;font-weight:700;}
+
 .champ-banner{background:linear-gradient(135deg, rgba(217,171,63,0.22), rgba(217,171,63,0.05));border:1px solid var(--orange);border-radius:10px;padding:16px 18px;margin-bottom:16px;text-align:center;box-shadow:0 0 24px rgba(217,171,63,0.15);}
 .champ-banner .icon{font-size:1.6rem;}
 .champ-banner .naam{font-size:1.2rem;font-weight:800;color:var(--orange);}
@@ -320,6 +339,104 @@ let state = null; // volledige toernooi-staat (uit Supabase)
 // vers opgehaald, zodat een datum die in het dashboard is gezet hier meteen klopt.
 let planningInfo = {};
 
+// ── Uiterste speeldatum per ronde ──
+// Staat in een eigen kolom (beker_toernooi.deadlines), los van de toernooistaat:
+// zo kan een datum nooit scores overschrijven, en andersom ook niet.
+// "Vóór 21 januari" = op 21 januari moet de ronde klaar zijn.
+// De wedstrijdleiding mag altijd afwijken: een wedstrijd met uitstel staat erin
+// als 'uitstel:<wedstrijd-id>': true en krijgt dan geen waarschuwing meer.
+let deadlines = {}; // { groep-id: 'JJJJ-MM-DD', 'uitstel:<id>': true }
+const DEADLINE_GROEPEN = [
+  { id:'ronde1',      label:'Voorronde + Winnaarsronde 1', fases:['ronde1','wr2'] },
+  { id:'tussenronde', label:'Tussenronde',                 fases:['vr2'] },
+  { id:'ronde2',      label:'2e ronde (winnaars- en verliezersronde)', fases:['wr3','vr3'] },
+  { id:'kwart',       label:'Kwartfinales',                fases:['wr_kwart','vr_kwart'] },
+  { id:'halve',       label:'Halve finales',               fases:['wr_halve','vr_halve'] },
+  { id:'finale',      label:'Finales',                     fases:['wr_finale','vr_finale'] },
+];
+function deadlineVan(faseId){
+  const g = DEADLINE_GROEPEN.find(x=>x.fases.includes(faseId));
+  return g ? deadlines[g.id] || null : null;
+}
+function heeftUitstel(m){ return !!(m._wedstrijdId && deadlines['uitstel:'+m._wedstrijdId]); }
+function vandaagIso(){
+  return new Intl.DateTimeFormat('sv-SE', { timeZone:'Europe/Amsterdam' }).format(new Date());
+}
+function datumMetJaar(iso){ return korteDatum(iso) + ' ' + iso.slice(0,4); }
+// Regel met de uiterste datum voor één of meer fases (samen één ronde).
+function deadlineHtml(iso, faseIds){
+  if(!iso) return '<span class="dl leeg">📅 nog geen uiterste datum</span>';
+  const gekozen = faseIds.map(id=>state.fases[id]).filter(Boolean);
+  const klaar = gekozen.length === faseIds.length && gekozen.every(f=>f.afgerond);
+  const datum = escapeHtml(datumMetJaar(iso));
+  if(klaar) return `<span class="dl klaar">📅 vóór ${datum} · klaar</span>`;
+  const dagen = Math.round((Date.parse(iso) - Date.parse(vandaagIso())) / 864e5);
+  if(dagen <= 0){
+    const open = gekozen.reduce((n,f)=>{ const v = faseVoortgang(f); return n + v.totaal - v.gespeeld; }, 0);
+    const uitstel = gekozen.reduce((n,f)=>n + f.matches.filter(m=>!m.winnaar && heeftUitstel(m)).length, 0);
+    return `<span class="dl verstreken">⚠ moest vóór ${datum} gespeeld zijn${open ? ` · ${open} nog open` : ''}${uitstel ? ` (${uitstel} met uitstel)` : ''}</span>`;
+  }
+  return `<span class="dl">📅 spelen vóór ${datum} · nog ${dagen} dag${dagen===1?'':'en'}</span>`;
+}
+function deadlineKaartHtml(){
+  const key = 'deadlines';
+  return `<details class="card fase-card" data-key="${key}"${isOpen(key, true)?' open':''}>
+    <summary><h2>📅 Uiterste speeldatum per ronde</h2></summary>
+    <div class="desc">Wedstrijden moeten vóór deze datum gespeeld zijn. Jij kunt een datum altijd aanpassen of wissen, ook achteraf.</div>
+    ${DEADLINE_GROEPEN.map(g=>{
+      const iso = deadlines[g.id] || '';
+      return `<div class="dl-rij"><div class="wie">${escapeHtml(g.label)}<small>${deadlineHtml(iso, g.fases)}</small></div>
+        <span class="dl-veld">vóór <input type="date" class="dl-in" id="dl-${g.id}" data-groep="${g.id}" data-orig="${escapeHtml(iso)}" value="${escapeHtml(iso)}" aria-label="Uiterste speeldatum ${escapeHtml(g.label)}" oninput="updateDeadlineKnop()" onchange="updateDeadlineKnop()">
+        <button type="button" class="wis" onclick="wisDeadline('${g.id}')" aria-label="Datum wissen voor ${escapeHtml(g.label)}">Wissen</button></span></div>`;
+    }).join('')}
+    <div class="dl-opslaan" id="dlOpslaan" hidden><button type="button" class="btn btn-orange" onclick="slaDeadlinesOp()">💾 Data opslaan</button></div>
+  </details>`;
+}
+function gewijzigdeDeadlines(){
+  return [...document.querySelectorAll('.dl-in')].filter(i => i.value !== i.dataset.orig || i.validity.badInput);
+}
+function updateDeadlineKnop(){
+  const knop = document.getElementById('dlOpslaan');
+  if(knop) knop.hidden = !gewijzigdeDeadlines().length;
+}
+window.updateDeadlineKnop = updateDeadlineKnop;
+function wisDeadline(id){ document.getElementById('dl-'+id).value = ''; updateDeadlineKnop(); }
+window.wisDeadline = wisDeadline;
+function slaDeadlinesOp(){
+  const velden = gewijzigdeDeadlines();
+  // Een half ingevulde datum of een jaar als 0027 niet stilletjes opslaan.
+  if(velden.some(i => i.validity.badInput || (i.value && !/^20[2-9]\d-/.test(i.value)))){
+    toast('Een van de data klopt niet, kijk die nog even na.','red'); return;
+  }
+  const wijziging = {};
+  velden.forEach(i => { wijziging[i.dataset.groep] = i.value || null; });
+  return bewaarDeadlines(wijziging, velden.length===1 ? 'Datum opgeslagen.' : 'Data opgeslagen.');
+}
+window.slaDeadlinesOp = slaDeadlinesOp;
+let deadlineWachtrij = Promise.resolve();
+// wijziging: { sleutel: waarde }, null = weghalen
+function bewaarDeadlines(wijziging, melding){
+  deadlineWachtrij = deadlineWachtrij.then(async ()=>{
+    try{
+      const q = `id=eq.${encodeURIComponent(SEIZOEN)}`;
+      const rows = await sbGet('beker_toernooi', q + '&select=deadlines'); // vers, voor als een ander ook net iets wijzigde
+      const nieuw = { ...((rows[0] && rows[0].deadlines) || {}) };
+      Object.entries(wijziging).forEach(([k,v])=>{ if(v) nieuw[k] = v; else delete nieuw[k]; });
+      const terug = await sbPatch('beker_toernooi', encodeURIComponent(SEIZOEN), { deadlines:nieuw });
+      if(!terug.length) throw new Error('toernooi niet gevonden');
+      deadlines = nieuw;
+      document.querySelectorAll('.dl-in').forEach(i=>{ if(i.dataset.groep in wijziging) i.dataset.orig = i.value; });
+      toast(melding, 'green');
+    }catch(e){ toast('Kon datum niet opslaan: '+e.message,'red'); }
+    render();
+  });
+  return deadlineWachtrij;
+}
+function zetUitstel(wedstrijdId, aan){
+  return bewaarDeadlines({ ['uitstel:'+wedstrijdId]: aan ? true : null }, aan ? 'Uitstel gegeven voor deze wedstrijd.' : 'Uitstel ingetrokken.');
+}
+window.zetUitstel = zetUitstel;
+
 async function laadPlanningInfo(){
   if(!state || !state.fases) return;
   const ids = [];
@@ -403,6 +520,7 @@ async function init(){
     const rows = await sbGet('beker_toernooi', `id=eq.${encodeURIComponent(SEIZOEN)}`);
     if(rows.length){
       state = rows[0].staat;
+      deadlines = rows[0].deadlines || {};
       document.getElementById('syncToggle').checked = !!state.syncEnabled;
     }
   }catch(e){ /* nog geen tabel-toegang of nog geen rij: gewoon starten met leeg */ }
@@ -482,7 +600,8 @@ function openPdfView(){
     const fase = state.fases[faseId];
     if(!fase) return;
     const meta = FASES[faseId];
-    const statusTxt = fase.afgerond ? 'afgerond' : 'bezig';
+    const uiterst = deadlineVan(faseId);
+    const statusTxt = fase.afgerond ? 'afgerond' : 'bezig' + (uiterst ? ` · spelen vóór ${datumMetJaar(uiterst)}` : '');
     html += `<div class="print-fase"><h2>${escapeHtml(faseLabel(faseId))} — ${statusTxt}</h2>`;
     if(fase.matches.length){
       html += fase.matches.map(pdfMatchRow).join('');
@@ -510,6 +629,7 @@ async function resetToernooi(){
     await fetch(`${SB_URL}/rest/v1/wedstrijden?divisie=ilike.Beker*`, { method:'DELETE', headers:HDR });
   }catch(e){ toast('Toernooi is gereset, maar bekerwedstrijden in de planning konden niet worden opgeruimd: '+e.message,'red'); }
   state = null;
+  deadlines = {};
   document.getElementById('syncToggle').checked = false;
   toast('Toernooi volledig gereset — start een nieuwe loting via het rad.');
   render();
@@ -925,7 +1045,11 @@ function matchHtml(faseId, m, idx){
   else if(m.winnaar)            syncHtml = m.sync==='ok' ? '<span class="sync ok">✓ opgeslagen</span>' : '<span class="sync"></span>';
   else {
     const ps = planningStatus(m);
-    if(ps) syncHtml = `<span class="sync ${ps.cls}">${ps.cls==='datum'?'📅 gepland<br>':''}${escapeHtml(ps.txt)}</span>`;
+    const uiterst = deadlineVan(faseId);
+    const teLaat = ps && ps.cls==='datum' && uiterst && planningInfo[m._wedstrijdId].datum >= uiterst;
+    if(ps) syncHtml = `<span class="sync ${ps.cls}">${ps.cls==='datum'?'📅 gepland<br>':''}${escapeHtml(ps.txt)}${teLaat ? (heeftUitstel(m)
+      ? `<button type="button" class="uitstel aan" title="Klik om het uitstel in te trekken" onclick="zetUitstel('${escapeHtml(m._wedstrijdId)}',false)">✓ uitstel</button>`
+      : `<span class="telaat">⚠ te laat</span><button type="button" class="uitstel" onclick="zetUitstel('${escapeHtml(m._wedstrijdId)}',true)">Uitstel geven</button>`) : ''}</span>`;
   }
   const scoreAVal = m.scoreA===undefined||m.scoreA===null ? '' : m.scoreA;
   const scoreBVal = m.scoreB===undefined||m.scoreB===null ? '' : m.scoreB;
@@ -1032,6 +1156,7 @@ function faseCardHtml(faseId){
   const key = 'fase-' + faseId;
   return `<details class="card fase-card" data-key="${key}"${isOpen(key, !fase.afgerond)?' open':''}>
     <summary><h2>${escapeHtml(faseLabel(faseId))} ${badgeTak} ${badgeStatus}</h2>
+    ${deadlineHtml(deadlineVan(faseId), [faseId])}
     ${voortgangHtml(faseVoortgang(fase))}</summary>
     ${isTussenronde(faseId, fase) ? '<div class="desc">Extra tussenronde om in de verliezersronde terug te komen op een rond aantal spelers.</div>' : ''}
     <div class="matches">${matchesHtml}</div>
@@ -1235,6 +1360,7 @@ function render(){
 
   let html = roadmapHtml();
   html += totaalVoortgangHtml();
+  html += deadlineKaartHtml();
 
   if(state.kampioenWR || state.kampioenVR){
     html += '<div class="champ-banner">';
@@ -1266,7 +1392,7 @@ function render(){
   // wegschrijven naar de planning) niets wist wat je al had ingetypt.
   const nietOpgeslagen = {};
   const foutRijen = new Set();
-  app.querySelectorAll('.score-in').forEach(inp=>{
+  app.querySelectorAll('.score-in, .dl-in').forEach(inp=>{
     if(inp.value.trim() !== inp.dataset.orig) nietOpgeslagen[inp.id] = inp.value;
   });
   app.querySelectorAll('.match.fout[data-fase]').forEach(r=>foutRijen.add(r.dataset.fase+'-'+r.dataset.idx));
@@ -1282,6 +1408,7 @@ function render(){
   });
   if(wzwZoek) zoekWzw(wzwZoek);
   updateSaveBar();
+  updateDeadlineKnop();
 }
 
 // Enter in een scoreveld = alles opslaan
@@ -1294,7 +1421,7 @@ document.getElementById('slaAllesOpBtn').addEventListener('click', slaAllesOp);
 document.getElementById('annuleerBtn').addEventListener('click', annuleerWijzigingen);
 // Waarschuwing als je de pagina verlaat met niet-opgeslagen scores
 window.addEventListener('beforeunload', e=>{
-  if(scoreRijen().some(r=>r.gewijzigd)){ e.preventDefault(); e.returnValue=''; }
+  if(scoreRijen().some(r=>r.gewijzigd) || gewijzigdeDeadlines().length){ e.preventDefault(); e.returnValue=''; }
 });
 
 init();
