@@ -299,6 +299,7 @@ html.snap .dia{scroll-snap-align:start;scroll-snap-stop:always;}
   border:1px solid var(--rand);border-left:4px solid var(--accent);padding:12px 36px 12px 12px;border-radius:0;}
 .voorspel select:focus{outline:none;border-color:var(--goud);}
 .voorspel .knop{align-self:center;margin-top:4px;}
+.voorspel .vtip{color:var(--muted);font-size:.8rem;}
 .vmelding{min-height:1.3em;text-align:center;font-size:.95rem;color:var(--goud);}
 .vmelding.fout{color:var(--rood);}
 
@@ -738,9 +739,9 @@ function bouwDias(d){
       <div class="voorspel in d3" id="voorspel">
         <label><span>🏆 Kampioen Eredivisie</span>${keuze('vKampEre', d.spelers.ere, vs.kampioen_ere, 'Kies een speler')}</label>
         <label><span>🏆 Kampioen Eerste Divisie</span>${keuze('vKampEerste', d.spelers.eerste, vs.kampioen_eerste, 'Kies een speler')}</label>
-        <label><span>⬆️ Promoveren rechtstreeks (nr. 1 en 2)</span>
-          ${keuze('vPromo1', d.spelers.eerste, vs.promo_1, 'Eerste promovendus')}
-          ${keuze('vPromo2', d.spelers.eerste, vs.promo_2, 'Tweede promovendus')}</label>
+        <label><span>⬆️ Promoveert mee als nummer 2</span>
+          ${keuze('vPromo2', d.spelers.eerste, (vs.promo_2 && vs.promo_2 !== vs.kampioen_eerste) ? vs.promo_2 : (vs.promo_1 !== vs.kampioen_eerste ? vs.promo_1 : ''), 'Kies een speler')}
+          <small class="vtip">De kampioen promoveert vanzelf, samen met de nummer 2.</small></label>
         <button class="knop" id="vOpslaan">${vs.speler ? 'Wijzig voorspelling' : 'Leg vast'}</button>
         <div class="vmelding" id="vMelding">${vs.speler ? 'Je voorspelling staat vast ✓ Aanpassen kan tot de eerste speelavond (14 januari).' : ''}</div>
       </div>
@@ -869,12 +870,19 @@ function koppelInteractie(d){
   // voorspelling vastleggen
   const vKnop = $('#vOpslaan');
   if (vKnop){
+    const kamp = $('#vKampEerste'), nr2 = $('#vPromo2');
+    const filter = () => {
+      [...nr2.options].forEach(o => { o.hidden = o.disabled = !!o.value && o.value === kamp.value; });
+      if (nr2.value && nr2.value === kamp.value) nr2.value = '';
+    };
+    kamp.addEventListener('change', filter); filter();
     vKnop.onclick = async () => {
       const m = $('#vMelding'); m.classList.remove('fout');
       const w = id => $('#'+id).value;
-      const k = { e:w('vKampEre'), f:w('vKampEerste'), p1:w('vPromo1'), p2:w('vPromo2') };
-      if (!k.e || !k.f || !k.p1 || !k.p2){ m.classList.add('fout'); m.textContent = 'Vul alle vier de keuzes in.'; return; }
-      if (k.p1 === k.p2){ m.classList.add('fout'); m.textContent = 'Kies twee verschillende promovendi.'; return; }
+      const k = { e:w('vKampEre'), f:w('vKampEerste'), p2:w('vPromo2') };
+      k.p1 = k.f; // de kampioen promoveert vanzelf
+      if (!k.e || !k.f || !k.p2){ m.classList.add('fout'); m.textContent = 'Vul alle drie de keuzes in.'; return; }
+      if (k.p1 === k.p2){ m.classList.add('fout'); m.textContent = 'De nummer 2 kan niet ook de kampioen zijn.'; return; }
       if (new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}) >= '2027-01-14'){ m.classList.add('fout'); m.textContent = 'De voorspellingen zijn gesloten: de tweede seizoenshelft is begonnen.'; return; }
       if (!d.magOpslaan){ m.textContent = 'Proefmodus: niet opgeslagen (alleen voor je eigen naam).'; return; }
       vKnop.disabled = true; vKnop.textContent = 'Bezig…';
