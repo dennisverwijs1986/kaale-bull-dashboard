@@ -735,7 +735,7 @@ function bouwDias(d){
     dias.push(`<div class="dia fx-rechts band">
       <span class="label in">Jouw voorspelling</span>
       <div class="kop in d1">Wie pakt<br>de <em>titel</em>?</div>
-      <p class="sub in d2">Na de kerst gaat het erom spannen. Hoe denk jij dat het seizoen afloopt? Vul het in <b>vóór 14 januari</b>, de eerste speelavond van 2027.</p>
+      <p class="sub in d2">Na de kerst gaat het erom spannen. Hoe denk jij dat het seizoen afloopt? Invullen en wijzigen kan <b>t/m 14 januari</b>, de eerste speelavond van 2027.</p>
       <div class="voorspel in d3" id="voorspel">
         <label><span>🏆 Kampioen Eredivisie</span>${keuze('vKampEre', d.spelers.ere, vs.kampioen_ere, 'Kies een speler')}</label>
         <label><span>🏆 Kampioen Eerste Divisie</span>${keuze('vKampEerste', d.spelers.eerste, vs.kampioen_eerste, 'Kies een speler')}</label>
@@ -743,7 +743,7 @@ function bouwDias(d){
           ${keuze('vPromo2', d.spelers.eerste, (vs.promo_2 && vs.promo_2 !== vs.kampioen_eerste) ? vs.promo_2 : (vs.promo_1 !== vs.kampioen_eerste ? vs.promo_1 : ''), 'Kies een speler')}
           <small class="vtip">De kampioen promoveert vanzelf, samen met de nummer 2.</small></label>
         <button class="knop" id="vOpslaan">${vs.speler ? 'Wijzig voorspelling' : 'Leg vast'}</button>
-        <div class="vmelding" id="vMelding">${vs.speler ? 'Je voorspelling staat vast ✓ Aanpassen kan tot de eerste speelavond (14 januari).' : ''}</div>
+        <div class="vmelding" id="vMelding">${vs.speler ? 'Je voorspelling staat vast ✓ Wijzigen kan t/m 14 januari.' : ''}</div>
       </div>
     </div>`);
   }
@@ -883,14 +883,14 @@ function koppelInteractie(d){
       k.p1 = k.f; // de kampioen promoveert vanzelf
       if (!k.e || !k.f || !k.p2){ m.classList.add('fout'); m.textContent = 'Vul alle drie de keuzes in.'; return; }
       if (k.p1 === k.p2){ m.classList.add('fout'); m.textContent = 'De nummer 2 kan niet ook de kampioen zijn.'; return; }
-      if (new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}) >= '2027-01-14'){ m.classList.add('fout'); m.textContent = 'De voorspellingen zijn gesloten: de tweede seizoenshelft is begonnen.'; return; }
+      if (new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}) > '2027-01-14'){ m.classList.add('fout'); m.textContent = 'De voorspellingen zijn gesloten: de tweede seizoenshelft is begonnen.'; return; }
       if (!d.magOpslaan){ m.textContent = 'Proefmodus: niet opgeslagen (alleen voor je eigen naam).'; return; }
       vKnop.disabled = true; vKnop.textContent = 'Bezig…';
       try{
         const r = await fetch(`${SB_URL}/rest/v1/rpc/wrapped_voorspel`, { method:'POST', headers:HDR, body: JSON.stringify({
           p_speler:d.speler, p_kampioen_ere:k.e, p_kampioen_eerste:k.f, p_promo_1:k.p1, p_promo_2:k.p2, p_seizoen:EDITIE.seizoen }) });
         if (!r.ok){ const t = await r.json().catch(()=>({})); throw new Error(t.message || 'Opslaan mislukt'); }
-        m.textContent = 'Vastgelegd ✓ Aanpassen kan tot de eerste speelavond (14 januari). Eind april weten we wie gelijk had! 🎯';
+        m.textContent = 'Vastgelegd ✓ Wijzigen kan t/m 14 januari. Eind april weten we wie gelijk had! 🎯';
         vKnop.textContent = 'Wijzig voorspelling';
         if (navigator.vibrate) navigator.vibrate(30);
       }catch(e){ m.classList.add('fout'); m.textContent = e.message; vKnop.textContent = 'Leg vast'; }
