@@ -300,6 +300,8 @@ html.snap .dia{scroll-snap-align:start;scroll-snap-stop:always;}
 .voorspel select:focus{outline:none;border-color:var(--goud);}
 .voorspel .knop{align-self:center;margin-top:4px;}
 .voorspel .vtip{color:var(--muted);font-size:.8rem;}
+body.alleen .dia{min-height:auto;padding-top:calc(env(safe-area-inset-top) + 80px);}
+body.alleen .knoppen{margin-top:0 !important;}
 .vmelding{min-height:1.3em;text-align:center;font-size:.95rem;color:var(--goud);}
 .vmelding.fout{color:var(--rood);}
 
@@ -333,6 +335,7 @@ const EDITIE = { seizoen:'2026-27', tot:'2026-12-17', vrij:'2026-12-18', titel:'
 
 const P = new URLSearchParams(location.search);
 const PREVIEW = P.has('preview');
+const ALLEEN_VOORSPELLING = P.has('voorspelling');
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Number(n||0).toLocaleString('nl-NL');
@@ -389,7 +392,7 @@ async function laadVoor(naam){
       d.magOpslaan = !PREVIEW || eigen === naam; }
     if (!d) return kiesScherm(`Voor <b>${esc(naam)}</b> zijn nog geen legs gevonden. Kies je naam:`);
     if (!PREVIEW) opslaan('kb_schema_ik', naam);
-    toonVerhaal(d);
+    if (ALLEEN_VOORSPELLING) toonVoorspelling(d); else toonVerhaal(d);
   }catch(e){
     $('#app').innerHTML = `<div class="scherm"><span class="label rood">Storing</span><p class="sub">Het lukte niet om je overzicht op te halen. Probeer het zo nog eens.</p>
       <div class="knoppen"><button class="knop" onclick="location.reload()">Opnieuw</button></div></div>`;
@@ -774,6 +777,26 @@ function bouwDias(d){
 }
 
 // ── Verhaal: één lange scrollpagina, elk blok met een eigen overgang ──
+// Alleen de voorspelling (vanuit de knop in de app), zonder de hele Wrapped opnieuw door te hoeven
+function toonVoorspelling(d){
+  document.body.classList.toggle('ere', d.divisie === 'Eredivisie');
+  document.body.classList.add('scrol');
+  document.body.classList.add('alleen');
+  const sectie = bouwDias(d).find(x => x.includes('id="voorspel"'));
+  if (!sectie){ $('#app').innerHTML = `<div class="scherm"><p class="sub">De voorspelling is nu niet beschikbaar.</p><div class="knoppen"><button class="knop" onclick="location.href='./'">Terug naar de app</button></div></div>`; return; }
+  $('#app').innerHTML = `<div class="kopbalk"><span class="live"><img src="icons/logo-wit.png" alt="">Jouw voorspelling</span><span class="kop-knoppen"><button class="sluit" id="naarApp" aria-label="Terug naar de app">✕</button></span></div>
+    <main class="verhaal">${sectie}
+      <div class="knoppen" style="padding:0 22px 40px;margin-top:-30px;">
+        <button class="knop stil" id="vTerug">Terug naar de app</button>
+        <button class="knop stil" id="vWrapped">Bekijk je Wrapped</button>
+      </div></main>`;
+  window.scrollTo(0,0);
+  $('#naarApp').onclick = $('#vTerug').onclick = () => { location.href = './'; };
+  $('#vWrapped').onclick = () => { location.href = 'wrapped.html?speler=' + encodeURIComponent(d.speler) + (PREVIEW ? '&preview' : ''); };
+  koppelInteractie(d);
+  const dia = document.querySelector('.dia'); dia.classList.add('actief'); animeer(dia);
+}
+
 function toonVerhaal(d){
   document.body.classList.toggle('ere', d.divisie === 'Eredivisie');
   document.body.classList.add('scrol');
@@ -789,6 +812,11 @@ function toonVerhaal(d){
   $('#deel').onclick = () => deel(d);
   $('#opnieuw').onclick = () => window.scrollTo({ top:0, behavior:'smooth' });
   $('#naarAppEind').onclick = () => { location.href = './'; };
+  // wie bij de voorspelling is aangekomen, krijgt in de app een losse knop om die later aan te passen
+  const vsSectie = $('#voorspel')?.closest('.dia');
+  if (vsSectie && !PREVIEW){
+    new IntersectionObserver((it, o) => { if (it[0].isIntersecting){ opslaan('kb_wrapped_gezien', '1'); o.disconnect(); } }, { threshold:.3 }).observe(vsSectie);
+  }
 
   koppelInteractie(d);
   const secties = [...document.querySelectorAll('.dia')];

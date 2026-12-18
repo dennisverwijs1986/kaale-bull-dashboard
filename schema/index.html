@@ -137,6 +137,8 @@ main{padding:12px 16px;max-width:640px;margin:0 auto;}
 .wrapped-banner .wr-ic{font-size:1.9rem;line-height:1;}
 .wrapped-banner b{display:block;font-size:1.02rem;font-weight:800;}
 .wrapped-banner small{display:block;color:#fde68a;font-size:.82rem;margin-top:2px;}
+.wrapped-banner.voorspel-banner{padding:10px 16px;}
+.wrapped-banner.voorspel-banner .wr-ic{font-size:1.5rem;}
 .wrapped-banner .wr-pijl{margin-left:auto;font-size:1.3rem;color:#fcd34d;}
 .mededeling{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);color:var(--t-geel2);
   border-radius:10px;padding:10px 12px;font-size:.9rem;margin-bottom:12px;white-space:pre-line;}
@@ -655,6 +657,7 @@ if(document.documentElement.classList.contains('thema-kerst')) window.maakSneeuw
 <main>
   <div class="mededeling" id="mededeling" hidden></div>
   <button class="wrapped-banner" id="wrappedBanner" hidden><span class="wr-ic">🎄</span><span><b>Jouw Kaale Bull Wrapped staat klaar</b><small>Hoe gaat je seizoen tot nu toe?</small></span><span class="wr-pijl">›</span></button>
+  <button class="wrapped-banner voorspel-banner" id="voorspelBanner" hidden><span class="wr-ic">🏆</span><span><b>Jouw voorspelling</b><small>Wie worden de kampioenen? Wijzigen kan t/m 14 januari.</small></span><span class="wr-pijl">›</span></button>
   <section id="viewAlles"></section>
   <section id="viewMijn" hidden></section>
   <section id="viewLive" hidden></section>
@@ -2614,6 +2617,19 @@ const NIEUWS = [   // nieuwste onderaan; elke update een nieuwe id (oplopend)
 //  Alleen een willekeurig apparaatnummer, geen naam of andere gegevens.
 // ══════════════════════════════════════════
 // Kaale Bull Wrapped: banner bovenin vanaf de releasedatum (kersteditie 18-12-2026 t/m 13-01-2027)
+(function voorspelBanner(){
+  // los te openen nadat iemand de Wrapped tot de voorspelling heeft bekeken
+  const VAN='2026-12-18', TOT='2027-01-14';
+  const b=document.getElementById('voorspelBanner'); if(!b) return;
+  const d=vandaag(); if(d<VAN || d>TOT) return;
+  let gezien=false; try{ gezien = localStorage.getItem('kb_wrapped_gezien')==='1'; }catch(e){}
+  if(!gezien) return;
+  b.hidden=false;
+  b.addEventListener('click',()=>{
+    try{ telScherm('voorspelling'); }catch(e){}
+    location.href = 'wrapped.html?voorspelling' + (S.ik ? '&speler='+encodeURIComponent(S.ik) : '');
+  });
+})();
 (function wrappedBanner(){
   const VAN='2026-12-18', TOT='2027-01-13';
   const b=document.getElementById('wrappedBanner'); if(!b) return;
