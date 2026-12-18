@@ -297,6 +297,8 @@ html.snap .dia{scroll-snap-align:start;scroll-snap-stop:always;}
 .voorspel label span{font-family:var(--kop);text-transform:uppercase;letter-spacing:.06em;font-size:.85rem;color:var(--muted);}
 .voorspel select{appearance:none;-webkit-appearance:none;font:inherit;font-size:1rem;color:#fff;background:var(--paneel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23fcd34d' stroke-width='2' fill='none'/%3E%3C/svg%3E") right 14px center no-repeat;
   border:1px solid var(--rand);border-left:4px solid var(--accent);padding:12px 36px 12px 12px;border-radius:0;}
+.voorspel input[type=text]{font:inherit;font-size:1.1rem;color:#fff;background:var(--paneel);border:1px solid var(--rand);border-left:4px solid var(--goud);padding:12px;border-radius:0;}
+.voorspel input[type=text]:focus{outline:none;border-color:var(--goud);}
 .voorspel select:focus{outline:none;border-color:var(--goud);}
 .voorspel .knop{align-self:center;margin-top:4px;}
 .voorspel .vtip{color:var(--muted);font-size:.8rem;}
@@ -742,8 +744,11 @@ function bouwDias(d){
       <div class="voorspel in d3" id="voorspel">
         <label><span>🏆 Kampioen Eredivisie</span>${keuze('vKampEre', d.spelers.ere, vs.kampioen_ere, 'Kies een speler')}</label>
         <label><span>🏆 Kampioen Eerste Divisie</span>${keuze('vKampEerste', d.spelers.eerste, vs.kampioen_eerste, 'Kies een speler')}</label>
+        <label><span>🎯 Schatvraag: het clubgemiddelde</span>
+          <input type="text" inputmode="decimal" id="vSchatting" placeholder="Bijv. 45,50" value="${vs.schatting_gem != null ? String(Number(vs.schatting_gem).toFixed(2)).replace('.',',') : ''}">
+          <small class="vtip">Wat wordt aan het einde van het seizoen de 3-dart average van de hele club samen? Vorig seizoen was het 46,36.</small></label>
         <button class="knop" id="vOpslaan">${vs.speler ? 'Wijzig voorspelling' : 'Leg vast'}</button>
-        <div class="vmelding" id="vMelding">${vs.speler ? 'Je voorspelling staat vast ✓ Wijzigen kan t/m 14 januari.' : ''}</div>
+        <div class="vmelding" id="vMelding">${vs.speler ? (vs.schatting_gem != null ? 'Je voorspelling staat vast ✓ Wijzigen kan t/m 14 januari.' : 'Nieuw: vul ook de schatvraag in en tik op Wijzig voorspelling.') : ''}</div>
       </div>
     </div>`);
   }
@@ -898,14 +903,15 @@ function koppelInteractie(d){
     vKnop.onclick = async () => {
       const m = $('#vMelding'); m.classList.remove('fout');
       const w = id => $('#'+id).value;
-      const k = { e:w('vKampEre'), f:w('vKampEerste') };
+      const k = { e:w('vKampEre'), f:w('vKampEerste'), g:Number(String(w('vSchatting')).trim().replace(',','.')) };
       if (!k.e || !k.f){ m.classList.add('fout'); m.textContent = 'Kies voor allebei de divisies een kampioen.'; return; }
+      if (!w('vSchatting').trim() || !isFinite(k.g) || k.g < 10 || k.g > 120){ m.classList.add('fout'); m.textContent = 'Vul bij de schatvraag een average in, bijvoorbeeld 45,50.'; return; }
       if (new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}) > '2027-01-14'){ m.classList.add('fout'); m.textContent = 'De voorspellingen zijn gesloten: de tweede seizoenshelft is begonnen.'; return; }
       if (!d.magOpslaan){ m.textContent = 'Proefmodus: niet opgeslagen (alleen voor je eigen naam).'; return; }
       vKnop.disabled = true; vKnop.textContent = 'Bezig…';
       try{
         const r = await fetch(`${SB_URL}/rest/v1/rpc/wrapped_voorspel`, { method:'POST', headers:HDR, body: JSON.stringify({
-          p_speler:d.speler, p_kampioen_ere:k.e, p_kampioen_eerste:k.f, p_seizoen:EDITIE.seizoen }) });
+          p_speler:d.speler, p_kampioen_ere:k.e, p_kampioen_eerste:k.f, p_schatting_gem:Math.round(k.g*100)/100, p_seizoen:EDITIE.seizoen }) });
         if (!r.ok){ const t = await r.json().catch(()=>({})); throw new Error(t.message || 'Opslaan mislukt'); }
         m.textContent = 'Vastgelegd ✓ Wijzigen kan t/m 14 januari. Eind april weten we wie gelijk had! 🎯';
         vKnop.textContent = 'Wijzig voorspelling';
