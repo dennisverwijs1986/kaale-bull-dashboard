@@ -271,6 +271,23 @@ body{
   filter:grayscale(0.1);
   display:block;
 }
+/* ── INDELING 'NAAST ELKAAR' (knop bovenin, 22-12-2026) ──
+   4 borden naast elkaar over de volle hoogte, sponsorbalk eronder, geen strook komende wedstrijden.
+   DartConnect krijgt dan precies de maat van het smalle vak en kiest zelf zijn staande weergave. */
+body.rij .boards-wrap{flex:1 1 auto;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:6px;padding:6px;}
+body.rij .bottom-bar{flex:0 0 auto;}
+body.rij .upcoming-panel{display:none;}
+body.rij .board-tile{--bar-h:9vh;}
+body.rij .bord-bar{flex-wrap:wrap;align-content:center;row-gap:0.7vh;white-space:normal;}
+body.rij .bord-bar .bb-teams{order:3;flex:1 0 100%;white-space:nowrap;font-size:2.6vh;}
+body.rij .bord-bar .bb-schr{margin-left:auto;}
+body.rij .bord-bar .bb-vrij{flex:0 1 auto;}
+body.rij .h2h-tv{grid-template-columns:1fr;grid-template-rows:1fr auto 1fr;padding:2vh 1.6vh;}
+body.rij .h2h-tv .kant{justify-content:center;}
+body.rij .h2h-tv .mid{padding:1.5vh 0;}
+body.rij .h2h-tv .ond{max-width:none;}
+:fullscreen .fs-btn{display:none !important;}
+
 /* ── iPAD-MODUS (tv.html?ipad): alleen de 4 borden, geen sponsors/komende wedstrijden/mededeling ── */
 body.ipad .topbar,
 body.ipad .bottom-bar,
@@ -327,6 +344,7 @@ body.ipad .board-tile-ctrl{opacity:0.35;}   /* geen hover op een iPad: ⚙ altij
     <span class="datum-lbl" id="datumLbl"></span>
     <span class="sync-dot" id="syncDot" title="verbindingsstatus"></span>
     <div class="clock" id="clock">00:00</div>
+    <button class="fs-btn" id="indelingBtn" onclick="wisselIndeling()"></button>
     <button class="fs-btn" id="fsBtn" onclick="toggleFullscreen()">⤢ Fullscreen</button>
   </div>
 </div>
@@ -464,9 +482,26 @@ document.addEventListener('fullscreenchange', ()=>{
 //  DARTCONNECT BORDEN (2x2 grid, links)
 // ══════════════════════════════════════════
 function calGet(key, def){ const v = parseFloat(localStorage.getItem(key)); return isNaN(v) ? def : v; }
-function calSchaal(b){ return calGet(`tv_dc_schaal_${b}`, 1); }
-function calOffX(b){ return calGet(`tv_dc_offx_${b}`, 0); }
-function calOffY(b){ return calGet(`tv_dc_offy_${b}`, 0); }
+// Indeling: 2×2 (standaard) of 4 naast elkaar ('rij'). Per tv onthouden. Bijstelling per indeling.
+let RIJ = false; try{ RIJ = !IPAD && localStorage.getItem('tv_indeling') === 'rij'; }catch(e){}
+const calPre = () => RIJ ? 'tv_rij_' : 'tv_';
+function calSchaal(b){ return calGet(`${calPre()}dc_schaal_${b}`, 1); }
+function calOffX(b){ return calGet(`${calPre()}dc_offx_${b}`, 0); }
+function calOffY(b){ return calGet(`${calPre()}dc_offy_${b}`, 0); }
+function zetIndeling(){
+  document.body.classList.toggle('rij', RIJ);
+  const k = document.getElementById('indelingBtn');
+  if (k) k.textContent = RIJ ? '▦ 2 × 2' : '▥ Naast elkaar';
+  for (let b=1;b<=4;b++) toepassenCalib(b);
+  pasNamenIn(document.getElementById('sidebarBody'));
+  for (let b=1;b<=4;b++){ const bar=document.getElementById(`bordBar${b}`); if (bar) pasBordNamenIn(bar); }
+}
+// Wisselen herlaadt de DartConnect-borden niet: alleen de opmaak verandert
+function wisselIndeling(){
+  RIJ = !RIJ;
+  try{ localStorage.setItem('tv_indeling', RIJ ? 'rij' : 'blok'); }catch(e){}
+  zetIndeling();
+}
 
 // BELANGRIJK: een DartConnect-scoreboard volgt de tablet naar volgende wedstrijden zolang de pagina
 // NIET opnieuw geladen wordt. Een herlaad met een oude code geeft "Something went wrong".
@@ -917,7 +952,6 @@ const boardResizeObserver = new ResizeObserver(entries=>{
     const b = entry.target.dataset.bord;
     const { width, height } = entry.contentRect;
     if (width > 0 && height > 0){
-      baseScale[b] = Math.max(width / NATIVE_W, height / NATIVE_H);
       toepassenCalib(b);
     }
   }
@@ -926,7 +960,13 @@ const boardResizeObserver = new ResizeObserver(entries=>{
 function toepassenCalib(b){
   const iframe = document.getElementById(`dcFrame${b}`);
   if (!iframe) return;
-  const totaalSchaal = (baseScale[b]||1) * calSchaal(b);
+  const v = iframe.parentElement, w = v.clientWidth, h = v.clientHeight, zoom = calSchaal(b);
+  if (!w || !h) return;
+  baseScale[b] = Math.max(w / NATIVE_W, h / NATIVE_H);
+  // 2×2: vaste binnenmaat 1600×900, geschaald tot het vak gevuld is. Naast elkaar: binnenmaat = vakmaat.
+  iframe.style.width  = (RIJ ? w/zoom : NATIVE_W) + 'px';
+  iframe.style.height = (RIJ ? h/zoom : NATIVE_H) + 'px';
+  const totaalSchaal = RIJ ? zoom : baseScale[b] * zoom;
   iframe.style.transform = `scale(${totaalSchaal}) translate(${-calOffX(b)}px,${-calOffY(b)}px)`;
 }
 function calZet(b, wat, delta){
@@ -935,13 +975,11 @@ function calZet(b, wat, delta){
   let v = wat==='schaal' ? calSchaal(b) : (wat==='offx' ? calOffX(b) : calOffY(b));
   v = Math.round((v+delta)*100)/100;
   if (wat==='schaal') v = Math.max(0.2, Math.min(3, v));
-  localStorage.setItem(key, v);
+  localStorage.setItem(calPre() + key.slice(3), v);
   toepassenCalib(b);
 }
 function calReset(b){
-  localStorage.removeItem(`tv_dc_schaal_${b}`);
-  localStorage.removeItem(`tv_dc_offx_${b}`);
-  localStorage.removeItem(`tv_dc_offy_${b}`);
+  ['schaal','offx','offy'].forEach(k => localStorage.removeItem(`${calPre()}dc_${k}_${b}`));
   toepassenCalib(b);
 }
 function toggleCalib(b){
@@ -1123,6 +1161,8 @@ function renderSponsors(){
 //  INIT
 // ══════════════════════════════════════════
 async function initAll(){
+  if (IPAD) document.getElementById('indelingBtn').style.display = 'none';
+  zetIndeling();
   if (!IPAD) renderSponsors();
   renderBoards();          // tegels direct tonen, ook als er nog geen codes zijn
   await laadDartCodes();
