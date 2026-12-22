@@ -287,13 +287,22 @@ body.rij .h2h-tv .kant{justify-content:center;}
 body.rij .h2h-tv .mid{padding:1.5vh 0;}
 body.rij .h2h-tv .ond{max-width:none;}
 :fullscreen .fs-btn{display:none !important;}
-/* Aantal borden naast elkaar (4, 3 of 2): borden 1 t/m N blijven staan, de rest wordt verborgen
-   maar niet afgesloten, zodat ze bij terugschakelen gewoon doorlopen. */
-body.rij.n3 .boards-wrap{grid-template-columns:repeat(3,minmax(0,1fr));}
-body.rij.n2 .boards-wrap{grid-template-columns:repeat(2,minmax(0,1fr));}
-body.rij.n3 .board-tile[data-bord="4"],
-body.rij.n2 .board-tile[data-bord="3"],body.rij.n2 .board-tile[data-bord="4"]{display:none;}
-body:not(.rij) #aantalBtn{display:none;}
+/* Borden aan/uit (knopjes 1-4, alleen bij 'naast elkaar'): uitgezette borden worden verborgen maar
+   niet afgesloten, zodat ze bij weer aanzetten gewoon doorlopen. */
+body.rij .boards-wrap{grid-template-columns:repeat(var(--kol,4),minmax(0,1fr));}
+body.rij.uit1 .board-tile[data-bord="1"],body.rij.uit2 .board-tile[data-bord="2"],
+body.rij.uit3 .board-tile[data-bord="3"],body.rij.uit4 .board-tile[data-bord="4"]{display:none;}
+.bord-menu{position:relative;}
+.bord-menu summary{list-style:none;cursor:pointer;}
+.bord-menu summary::-webkit-details-marker{display:none;}
+.bord-menu .lijst{position:absolute;right:0;top:calc(100% + 6px);z-index:50;min-width:150px;padding:6px;border-radius:8px;
+  background:#161f30;border:1px solid #2a3a56;box-shadow:0 10px 30px rgba(0,0,0,.5);}
+.bord-menu label{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;font-size:.95rem;color:#f1f5f9;cursor:pointer;white-space:nowrap;}
+.bord-menu label:hover{background:#1e2a40;}
+.bord-menu input{width:18px;height:18px;accent-color:#f59e0b;}
+.bord-menu .tip{padding:4px 10px 2px;font-size:.75rem;color:#94a3b8;}
+:fullscreen .bord-menu{display:none;}
+body:not(.rij) .bord-menu{display:none;}
 
 /* ── iPAD-MODUS (tv.html?ipad): alleen de 4 borden, geen sponsors/komende wedstrijden/mededeling ── */
 body.ipad .topbar,
@@ -351,7 +360,7 @@ body.ipad .board-tile-ctrl{opacity:0.35;}   /* geen hover op een iPad: ⚙ altij
     <span class="datum-lbl" id="datumLbl"></span>
     <span class="sync-dot" id="syncDot" title="verbindingsstatus"></span>
     <div class="clock" id="clock">00:00</div>
-    <button class="fs-btn" id="aantalBtn" onclick="wisselAantal()"></button>
+    <details class="bord-menu" id="bordKnoppen"><summary class="fs-btn" id="bordMenuKnop">Borden ▾</summary><div class="lijst"><label><input type="checkbox" data-b="1"> Bord 1</label><label><input type="checkbox" data-b="2"> Bord 2</label><label><input type="checkbox" data-b="3"> Bord 3</label><label><input type="checkbox" data-b="4"> Bord 4</label><div class="tip">Minstens één bord blijft aan</div></div></details>
     <button class="fs-btn" id="indelingBtn" onclick="wisselIndeling()"></button>
     <button class="fs-btn" id="fsBtn" onclick="toggleFullscreen()">⤢ Fullscreen</button>
   </div>
@@ -505,18 +514,20 @@ const calPre = () => RIJ ? 'tv_rij_' : 'tv_';
 function calSchaal(b){ return calGet(`${calPre()}dc_schaal_${b}`, 1); }
 function calOffX(b){ return calGet(`${calPre()}dc_offx_${b}`, 0); }
 function calOffY(b){ return calGet(`${calPre()}dc_offy_${b}`, 0); }
-let AANTAL = 4; try{ AANTAL = [2,3,4].includes(+localStorage.getItem('tv_aantal')) ? +localStorage.getItem('tv_aantal') : 4; }catch(e){}
-function wisselAantal(){
-  AANTAL = AANTAL === 2 ? 4 : AANTAL - 1;
-  try{ localStorage.setItem('tv_aantal', AANTAL); }catch(e){}
+let UIT = []; try{ UIT = JSON.parse(localStorage.getItem('tv_borden_uit')||'[]').filter(b=>[1,2,3,4].includes(b)); }catch(e){}
+function wisselBord(b){
+  if (UIT.includes(b)) UIT = UIT.filter(x=>x!==b);
+  else if (UIT.length < 3) UIT.push(b);          // minstens één bord blijft aan
+  try{ localStorage.setItem('tv_borden_uit', JSON.stringify(UIT)); }catch(e){}
   zetIndeling();
 }
 function zetIndeling(){
   document.body.classList.toggle('rij', RIJ);
-  document.body.classList.toggle('n3', AANTAL === 3);
-  document.body.classList.toggle('n2', AANTAL === 2);
-  const a = document.getElementById('aantalBtn');
-  if (a) a.textContent = `${AANTAL} borden`;
+  for (let b=1;b<=4;b++) document.body.classList.toggle('uit'+b, UIT.includes(b));
+  document.body.style.setProperty('--kol', 4 - UIT.length);
+  document.querySelectorAll('#bordKnoppen input').forEach(c => c.checked = !UIT.includes(+c.dataset.b));
+  const mk = document.getElementById('bordMenuKnop');
+  if (mk) mk.textContent = (UIT.length ? ((4-UIT.length) === 1 ? '1 bord' : `${(4-UIT.length)} borden`) : 'Borden') + ' ▾';
   const k = document.getElementById('indelingBtn');
   if (k) k.textContent = RIJ ? '▦ 2 × 2' : '▥ Naast elkaar';
   for (let b=1;b<=4;b++) toepassenCalib(b);
@@ -1189,8 +1200,11 @@ function renderSponsors(){
 //  INIT
 // ══════════════════════════════════════════
 async function initAll(){
-  if (IPAD){ document.getElementById('indelingBtn').style.display = 'none'; document.getElementById('aantalBtn').style.display = 'none'; }
+  if (IPAD){ document.getElementById('indelingBtn').style.display = 'none'; document.getElementById('bordKnoppen').style.display = 'none'; }
   zetIndeling();
+  document.querySelectorAll('#bordKnoppen input').forEach(c => c.onchange = () => wisselBord(+c.dataset.b));
+  document.addEventListener('click', e => { const m = document.getElementById('bordKnoppen'); if (m && !m.contains(e.target)) m.open = false; });
+  window.addEventListener('blur', () => { const m = document.getElementById('bordKnoppen'); if (m) m.open = false; });   // klik in een scorebord
   if (!IPAD) renderSponsors();
   renderBoards();          // tegels direct tonen, ook als er nog geen codes zijn
   await laadDartCodes();
