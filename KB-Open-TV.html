@@ -174,18 +174,18 @@ async function ververs(){
 let blok = false; try{ blok = localStorage.getItem('kb_open_indeling') === 'blok'; }catch(e){}
 const calSleutel = (b,k) => `kb_open2_${blok ? 'blok' : 'rij'}_${k}_${b}`;
 const cal = (b,k,std) => { try{ const v = parseFloat(localStorage.getItem(calSleutel(b,k))); return isNaN(v) ? std : v; }catch(e){ return std; } };
-// DartConnect krijgt altijd een liggend beeld van 1600×900, net als op tv.html: in een smal, staand
-// vak blijft een live scorebord zwart. Naast elkaar: geschaald tot de volle breedte en verticaal
-// gecentreerd. 2×2: geschaald tot het vak gevuld is. Zoom maakt het per bord groter of kleiner.
+// Naast elkaar: DartConnect krijgt precies de maat van het smalle vak en kiest zelf zijn staande
+//   weergave (namen boven elkaar, stand groot). Getest door Dennis op 22-12-2026 met een live wedstrijd.
+// 2×2: zelfde aanpak als tv.html (1600×900, teruggeschaald tot het vak gevuld is).
 function pasSchaal(b){
   const tegel = $('tegel'+b), f = tegel && tegel.querySelector('iframe');
   if (!f) return;
-  const v = f.parentElement, w = v.clientWidth, h = v.clientHeight;
+  const v = f.parentElement, w = v.clientWidth, h = v.clientHeight, zoom = cal(b,'zoom',1);
   if (!w || !h) return;
-  const schaal = (blok ? Math.max(w/1600, h/900) : w/1600) * cal(b,'zoom',1);
-  const midden = blok ? 0 : Math.max(0, (h - 900*schaal) / 2) / schaal;
-  f.style.width = '1600px'; f.style.height = '900px';
-  f.style.transform = `scale(${schaal}) translate(${-cal(b,'x',0)}px,${midden - cal(b,'y',0)}px)`;
+  const schaal = blok ? Math.max(w/1600, h/900) * zoom : zoom;
+  f.style.width  = (blok ? 1600 : w/zoom) + 'px';
+  f.style.height = (blok ? 900 : h/zoom) + 'px';
+  f.style.transform = `scale(${schaal}) translate(${-cal(b,'x',0)}px,${-cal(b,'y',0)}px)`;
 }
 // Wisselen van indeling verandert alleen de opmaak: de borden worden niet herladen
 function zetIndeling(nieuw){
