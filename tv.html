@@ -438,6 +438,15 @@ function dcUrl(code){
     ? `https://tv.dartconnect.com/${code}`
     : `https://tv.dartconnect.com/tvscoreboard/${code}`;
 }
+// Per indeling de passende DartConnect-weergave (22-12-2026, op verzoek van Dennis):
+//  naast elkaar → live-weergave met de gegooide beurten, 2×2 → het tv-scorebord.
+// Beide gebruiken dezelfde wedstrijdcode; alleen het adres verschilt. Andere links blijven zoals ze zijn.
+function dcCodeVoorIndeling(code){
+  code = String(code||'');
+  const m = code.match(/^live\/([a-z0-9]+)\/L\/KaalBHC\/22804\/?$/i) || code.match(/^([a-z0-9]+)\/M\/kaalebullsingles\/?$/i);
+  if (!m) return code;
+  return RIJ ? `live/${m[1]}/L/KaalBHC/22804` : `${m[1]}/M/kaalebullsingles`;
+}
 function dcIsLive(code){ return /^live\//i.test(code||''); }
 
 
@@ -496,11 +505,12 @@ function zetIndeling(){
   pasNamenIn(document.getElementById('sidebarBody'));
   for (let b=1;b<=4;b++){ const bar=document.getElementById(`bordBar${b}`); if (bar) pasBordNamenIn(bar); }
 }
-// Wisselen herlaadt de DartConnect-borden niet: alleen de opmaak verandert
+// Wisselen laadt competitieborden opnieuw in de andere weergave; andere links worden niet herladen
 function wisselIndeling(){
   RIJ = !RIJ;
   try{ localStorage.setItem('tv_indeling', RIJ ? 'rij' : 'blok'); }catch(e){}
   zetIndeling();
+  renderBoards();   // competitieborden wisselen mee van weergave (live ↔ tv-scorebord)
 }
 
 // BELANGRIJK: een DartConnect-scoreboard volgt de tablet naar volgende wedstrijden zolang de pagina
@@ -547,7 +557,7 @@ function bouwTegel(b, code){
 function renderBoards(){
   const wrap = document.getElementById('boardsWrap');
   for (let b=1; b<=4; b++){
-    const code = dartCodes[b] || '';
+    const code = dcCodeVoorIndeling(dartCodes[b] || '');
     const oud = wrap.querySelector(`.board-tile[data-bord="${b}"]`);
     if (oud && oud.dataset.code === code) continue;          // ongewijzigd: NIET aanraken
     const oudeView = oud && oud.querySelector('.dc-viewport');
