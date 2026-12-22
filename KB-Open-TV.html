@@ -43,6 +43,10 @@ button,input{font-family:inherit;}
 
 .borden{flex:1 1 auto;min-height:0;display:grid;grid-template:minmax(0,1fr) / repeat(4,minmax(0,1fr));gap:6px;padding:6px;}
 .borden.blok{grid-template:repeat(2,minmax(0,1fr)) / repeat(2,minmax(0,1fr));}
+/* Aantal borden naast elkaar (4, 3 of 2): borden 1 t/m N blijven staan, de rest loopt verborgen door */
+.borden.n3:not(.blok){grid-template-columns:repeat(3,minmax(0,1fr));}
+.borden.n2:not(.blok){grid-template-columns:repeat(2,minmax(0,1fr));}
+.borden.n3:not(.blok) #tegel4,.borden.n2:not(.blok) #tegel3,.borden.n2:not(.blok) #tegel4{display:none;}
 .tegel{--bar-h:4.6vh;position:relative;background:#000;border:1px solid var(--border);border-radius:8px;overflow:hidden;min-width:0;min-height:0;}
 .balk{position:absolute;inset:0 0 auto 0;height:var(--bar-h);z-index:3;display:flex;align-items:center;justify-content:space-between;
   padding:0 1.4vh;background:var(--s1);border-bottom:2px solid var(--orange);font-size:2.7vh;font-weight:800;letter-spacing:1px;line-height:1;}
@@ -93,6 +97,7 @@ body.op-tv #beheer{position:fixed;inset:0 0 0 auto;width:min(520px,100vw);max-wi
     <div class="logo">🎯 Kaale Bull <span>Open</span></div>
     <div class="rechts">
       <button class="knop" id="openBeheer">Koppelingen</button>
+      <button class="knop" id="aantal"></button>
       <button class="knop" id="indeling"></button>
       <button class="knop" id="volScherm">Volledig scherm</button>
       <span class="datum" id="datum"></span>
@@ -188,8 +193,13 @@ function pasSchaal(b){
   f.style.transform = `scale(${schaal}) translate(${-cal(b,'x',0)}px,${-cal(b,'y',0)}px)`;
 }
 // Wisselen van indeling verandert alleen de opmaak: de borden worden niet herladen
+let aantal = 4; try{ const a = +localStorage.getItem('kb_open_aantal'); if ([2,3,4].includes(a)) aantal = a; }catch(e){}
 function zetIndeling(nieuw){
   blok = nieuw;
+  $('borden').classList.toggle('n3', aantal === 3);
+  $('borden').classList.toggle('n2', aantal === 2);
+  $('aantal').textContent = aantal + ' borden';
+  $('aantal').hidden = blok;
   try{ localStorage.setItem('kb_open_indeling', blok ? 'blok' : 'rij'); }catch(e){}
   $('borden').classList.toggle('blok', blok);
   $('indeling').textContent = blok ? '4 naast elkaar' : '2 × 2';
@@ -289,6 +299,7 @@ if (BEHEER){
   $('sluitBeheer').onclick = () => $('beheer').hidden = true;
   document.addEventListener('keydown', e => { if (e.key === 'Escape') $('beheer').hidden = true; });
   $('indeling').onclick = () => zetIndeling(!blok);
+  $('aantal').onclick = () => { aantal = aantal === 2 ? 4 : aantal - 1; try{ localStorage.setItem('kb_open_aantal', aantal); }catch(e){} zetIndeling(blok); };
   $('volScherm').onclick = () => document.documentElement.requestFullscreen().catch(()=>{});
   BORDEN.forEach(b => zetTegel(b, ''));
   zetIndeling(blok);
