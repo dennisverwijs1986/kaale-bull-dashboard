@@ -287,6 +287,13 @@ body.rij .h2h-tv .kant{justify-content:center;}
 body.rij .h2h-tv .mid{padding:1.5vh 0;}
 body.rij .h2h-tv .ond{max-width:none;}
 :fullscreen .fs-btn{display:none !important;}
+/* Aantal borden naast elkaar (4, 3 of 2): borden 1 t/m N blijven staan, de rest wordt verborgen
+   maar niet afgesloten, zodat ze bij terugschakelen gewoon doorlopen. */
+body.rij.n3 .boards-wrap{grid-template-columns:repeat(3,minmax(0,1fr));}
+body.rij.n2 .boards-wrap{grid-template-columns:repeat(2,minmax(0,1fr));}
+body.rij.n3 .board-tile[data-bord="4"],
+body.rij.n2 .board-tile[data-bord="3"],body.rij.n2 .board-tile[data-bord="4"]{display:none;}
+body:not(.rij) #aantalBtn{display:none;}
 
 /* ── iPAD-MODUS (tv.html?ipad): alleen de 4 borden, geen sponsors/komende wedstrijden/mededeling ── */
 body.ipad .topbar,
@@ -344,6 +351,7 @@ body.ipad .board-tile-ctrl{opacity:0.35;}   /* geen hover op een iPad: ⚙ altij
     <span class="datum-lbl" id="datumLbl"></span>
     <span class="sync-dot" id="syncDot" title="verbindingsstatus"></span>
     <div class="clock" id="clock">00:00</div>
+    <button class="fs-btn" id="aantalBtn" onclick="wisselAantal()"></button>
     <button class="fs-btn" id="indelingBtn" onclick="wisselIndeling()"></button>
     <button class="fs-btn" id="fsBtn" onclick="toggleFullscreen()">⤢ Fullscreen</button>
   </div>
@@ -497,8 +505,18 @@ const calPre = () => RIJ ? 'tv_rij_' : 'tv_';
 function calSchaal(b){ return calGet(`${calPre()}dc_schaal_${b}`, 1); }
 function calOffX(b){ return calGet(`${calPre()}dc_offx_${b}`, 0); }
 function calOffY(b){ return calGet(`${calPre()}dc_offy_${b}`, 0); }
+let AANTAL = 4; try{ AANTAL = [2,3,4].includes(+localStorage.getItem('tv_aantal')) ? +localStorage.getItem('tv_aantal') : 4; }catch(e){}
+function wisselAantal(){
+  AANTAL = AANTAL === 2 ? 4 : AANTAL - 1;
+  try{ localStorage.setItem('tv_aantal', AANTAL); }catch(e){}
+  zetIndeling();
+}
 function zetIndeling(){
   document.body.classList.toggle('rij', RIJ);
+  document.body.classList.toggle('n3', AANTAL === 3);
+  document.body.classList.toggle('n2', AANTAL === 2);
+  const a = document.getElementById('aantalBtn');
+  if (a) a.textContent = `${AANTAL} borden`;
   const k = document.getElementById('indelingBtn');
   if (k) k.textContent = RIJ ? '▦ 2 × 2' : '▥ Naast elkaar';
   for (let b=1;b<=4;b++) toepassenCalib(b);
@@ -1171,7 +1189,7 @@ function renderSponsors(){
 //  INIT
 // ══════════════════════════════════════════
 async function initAll(){
-  if (IPAD) document.getElementById('indelingBtn').style.display = 'none';
+  if (IPAD){ document.getElementById('indelingBtn').style.display = 'none'; document.getElementById('aantalBtn').style.display = 'none'; }
   zetIndeling();
   if (!IPAD) renderSponsors();
   renderBoards();          // tegels direct tonen, ook als er nog geen codes zijn
